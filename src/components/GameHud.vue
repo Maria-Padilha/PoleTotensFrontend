@@ -6,17 +6,17 @@
         <span class="gh-icon" :style="{ backgroundColor: accentColor }">
           <component :is="icon" :size="22" />
         </span>
-        <span class="min-w-0 truncate text-lg font-bold sm:text-2xl">{{ label }}</span>
+        <span class="min-w-0 truncate text-lg font-bold sm:text-2xl" :class="hideLabelOnMobile ? 'max-sm:hidden' : ''">{{ label }}</span>
       </div>
 
       <!-- pontos (ou o que o jogo quiser, via slot) -->
-      <slot>
+      <div class="shrink-0"><slot>
         <div class="gh-chip" :style="chipStyle">
           <Star :size="24" :style="{ color: accentColor }" class="shrink-0 fill-current" />
           <span class="text-2xl font-extrabold tabular-nums sm:text-3xl">{{ points }}</span>
           <span class="text-sm font-semibold opacity-70 sm:text-lg">{{ points === 1 ? 'ponto' : 'pontos' }}</span>
         </div>
-      </slot>
+      </slot></div>
     </div>
 
     <!-- barra de progresso -->
@@ -43,6 +43,8 @@ const props = defineProps({
   accentColor: { type: String, default: '#10939b' },
   // tema escuro do jogo (chips claros sobre fundo escuro)
   dark: { type: Boolean, default: false },
+  // celular: só o ícone no chip da esquerda (pra caber os chips da direita, ex: tempo + pontos)
+  hideLabelOnMobile: { type: Boolean, default: false },
 })
 
 const chipStyle = computed(() =>
@@ -66,6 +68,7 @@ const chipStyle = computed(() =>
   align-items: center;
   gap: 0.75rem;
   max-width: 62%;
+  min-width: 0; /* deixa o título encolher (e truncar) em vez de empurrar o chip de pontos pra fora da tela */
   padding: 0.6rem 1.25rem 0.6rem 0.6rem;
   border: 1.5px solid;
   border-radius: 9999px;
@@ -76,6 +79,19 @@ const chipStyle = computed(() =>
 /* o chip de pontos não tem ícone redondo à esquerda: padding simétrico */
 .gh-chip:not(:has(.gh-icon)) {
   padding: 0.6rem 1.4rem;
+}
+@media (max-width: 480px) {
+  .gh-chip {
+    gap: 0.5rem;
+    padding: 0.45rem 0.9rem 0.45rem 0.45rem;
+  }
+  .gh-chip:not(:has(.gh-icon)) {
+    padding: 0.45rem 1rem;
+  }
+  .gh-icon {
+    height: 2.2rem;
+    width: 2.2rem;
+  }
 }
 .gh-icon {
   display: flex;

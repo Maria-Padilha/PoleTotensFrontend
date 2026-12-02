@@ -28,12 +28,12 @@
         <Mic :size="100" :style="{ color: accentColor }" />
       </div>
 
-      <h1 class="font-elegant text-7xl font-bold leading-[1.05] tracking-tight sm:text-9xl" :style="hudTextStyle">
+      <h1 class="font-elegant text-5xl font-bold leading-[1.05] tracking-tight sm:text-9xl" :style="hudTextStyle">
         <HighlightedText :text="title" :color="accentColor" />
       </h1>
       <h2
         v-if="config.headline"
-        class="font-elegant mt-2 text-6xl font-bold leading-[1.05] tracking-tight sm:text-8xl"
+        class="font-elegant mt-2 text-4xl font-bold leading-[1.05] tracking-tight sm:text-8xl"
         :style="hudTextStyle"
       >
         <HighlightedText :text="config.headline" :color="accentColor" />
@@ -175,8 +175,8 @@
       </p>
 
       <!-- só o botão "Cantar" é clicável (o cartão não): evita escolher sem querer ao rolar a tela -->
-      <!-- sempre 3 cartões por linha, em qualquer largura de tela -->
-      <div class="mt-10 grid w-full max-w-5xl grid-cols-3 gap-3 sm:gap-6">
+      <!-- 3 cartões por linha (2 só em celular estreito, onde 3 não cabem) -->
+      <div class="mt-10 grid w-full max-w-5xl grid-cols-3 gap-3 max-[480px]:grid-cols-2 sm:gap-6">
         <div
           v-for="{ song, index } in visibleSongs"
           :key="song.id"

@@ -20,7 +20,7 @@
       <div class="field">
         <label>Bombas</label>
         <select v-model="settings.bombs">
-          <option value="penalty">Tiram {{ BOMB_PENALTY }} pontos</option>
+          <option value="penalty">Tiram {{ BOMB_PENALTY }} pontos e {{ BOMB_TIME_PENALTY }} segundos</option>
           <option value="end">Encerram a partida</option>
           <option value="off">Sem bombas</option>
         </select>
@@ -50,6 +50,7 @@ const emit = defineEmits(['update:modelValue'])
 
 const FRUIT_POINTS = 10
 const BOMB_PENALTY = 50
+const BOMB_TIME_PENALTY = 5
 const DEFAULTS = { duration: 60, bombs: 'penalty', speed: 1 }
 
 // Objeto de leitura/escrita: cada campo editado emite o objeto inteiro de volta.

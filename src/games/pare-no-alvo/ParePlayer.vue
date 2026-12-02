@@ -21,12 +21,12 @@
         <component :is="startIconComponent" :size="100" :style="{ color: accentColor }" />
       </div>
 
-      <h1 class="font-elegant text-7xl font-light leading-[1.05] tracking-tight sm:text-9xl" :style="hudTextStyle">
+      <h1 class="font-elegant text-5xl font-light leading-[1.05] tracking-tight sm:text-9xl" :style="hudTextStyle">
         <HighlightedText :text="title" :color="accentColor" />
       </h1>
       <h2
         v-if="config.headline"
-        class="font-elegant mt-2 text-6xl font-bold leading-[1.05] tracking-tight sm:text-8xl"
+        class="font-elegant mt-2 text-4xl font-bold leading-[1.05] tracking-tight sm:text-8xl"
         :style="hudTextStyle"
       >
         <HighlightedText :text="config.headline" :color="accentColor" />
@@ -63,7 +63,7 @@
       :style="phasePadding"
     >
       <GameHud :icon="Crosshair" :label="`Nível ${cleared + 1}`" :accent-color="accentColor" :dark="isDarkTheme">
-        <div class="flex items-center gap-4 rounded-full border-[1.5px] px-6 py-3 backdrop-blur" :style="chipStyle">
+        <div class="flex items-center gap-3 rounded-full border-[1.5px] px-4 py-2.5 backdrop-blur sm:gap-4 sm:px-6 sm:py-3" :style="chipStyle">
           <span class="flex items-center gap-1.5">
             <Heart
               v-for="i in maxLives"
@@ -126,7 +126,7 @@
         </div>
 
         <button
-          class="mt-16 inline-flex items-center gap-4 rounded-3xl px-24 py-12 text-5xl font-extrabold text-white shadow-xl transition-transform active:scale-95 sm:text-6xl"
+          class="mt-10 inline-flex items-center gap-3 rounded-3xl px-12 py-8 text-4xl font-extrabold text-white shadow-xl transition-transform active:scale-95 sm:mt-16 sm:gap-4 sm:px-24 sm:py-12 sm:text-6xl"
           :style="{ backgroundColor: accentColor }"
           :disabled="phase !== 'playing'"
           @pointerdown.prevent="tap"

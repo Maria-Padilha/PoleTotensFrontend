@@ -21,12 +21,12 @@
         <component :is="startIconComponent" :size="100" :style="{ color: accentColor }" />
       </div>
 
-      <h1 class="font-elegant text-7xl font-light leading-[1.05] tracking-tight sm:text-9xl" :style="hudTextStyle">
+      <h1 class="font-elegant text-5xl font-light leading-[1.05] tracking-tight sm:text-9xl" :style="hudTextStyle">
         <HighlightedText :text="title" :color="accentColor" />
       </h1>
       <h2
         v-if="config.headline"
-        class="font-elegant mt-2 text-6xl font-bold leading-[1.05] tracking-tight sm:text-8xl"
+        class="font-elegant mt-2 text-4xl font-bold leading-[1.05] tracking-tight sm:text-8xl"
         :style="hudTextStyle"
       >
         <HighlightedText :text="config.headline" :color="accentColor" />
@@ -74,7 +74,7 @@
       </div>
 
       <GameHud :icon="Timer" label="Acerte o tempo" :accent-color="accentColor" :dark="isDarkTheme">
-        <div class="flex items-center gap-3 rounded-full border-[1.5px] px-6 py-3 backdrop-blur" :style="chipStyle">
+        <div class="flex items-center gap-2 whitespace-nowrap rounded-full border-[1.5px] px-4 py-2.5 backdrop-blur sm:gap-3 sm:px-6 sm:py-3" :style="chipStyle">
           <Target :size="24" :style="{ color: accentColor }" class="shrink-0" />
           <span class="text-sm font-semibold opacity-70 sm:text-lg">Alvo</span>
           <span class="text-2xl font-extrabold tabular-nums sm:text-3xl">{{ fmt(target) }} s</span>
@@ -130,7 +130,7 @@
 
         <button
           v-if="phase === 'ready'"
-          class="mt-12 inline-flex items-center gap-4 rounded-3xl px-20 py-10 text-4xl font-extrabold text-white shadow-xl transition-transform active:scale-95 sm:text-5xl"
+          class="mt-10 inline-flex items-center gap-3 rounded-3xl px-12 py-7 text-3xl font-extrabold sm:mt-12 sm:gap-4 sm:px-20 sm:py-10 text-white shadow-xl transition-transform active:scale-95 sm:text-5xl"
           :style="{ backgroundColor: accentColor }"
           @click="begin"
         >
@@ -141,7 +141,7 @@
         </p>
         <button
           v-else
-          class="mt-12 inline-flex items-center gap-4 rounded-3xl bg-red-500 px-20 py-10 text-4xl font-extrabold text-white shadow-xl transition-transform active:scale-95 sm:text-5xl"
+          class="mt-10 inline-flex items-center gap-3 rounded-3xl bg-red-500 px-12 py-7 text-3xl font-extrabold sm:mt-12 sm:gap-4 sm:px-20 sm:py-10 text-white shadow-xl transition-transform active:scale-95 sm:text-5xl"
           @pointerdown.prevent="stop"
         >
           <Square :size="44" /> PARAR

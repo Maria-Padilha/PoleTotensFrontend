@@ -24,12 +24,12 @@
         <component :is="startIconComponent" :size="100" :style="{ color: accentColor }" />
       </div>
 
-      <h1 class="font-elegant text-7xl font-bold leading-[1.05] tracking-tight sm:text-9xl" :style="hudTextStyle">
+      <h1 class="font-elegant text-5xl font-bold leading-[1.05] tracking-tight sm:text-9xl" :style="hudTextStyle">
         <HighlightedText :text="title" :color="accentColor" />
       </h1>
       <h2
         v-if="config.headline"
-        class="font-elegant mt-2 text-6xl font-bold leading-[1.05] tracking-tight sm:text-8xl"
+        class="font-elegant mt-2 text-4xl font-bold leading-[1.05] tracking-tight sm:text-8xl"
         :style="hudTextStyle"
       >
         <HighlightedText :text="config.headline" :color="accentColor" />

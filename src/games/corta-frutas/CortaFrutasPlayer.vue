@@ -15,21 +15,21 @@
     >
       <div
         v-if="!config.logo_url"
-        class="mb-10 flex h-36 w-36 items-center justify-center rounded-full shadow-lg sm:h-48 sm:w-48"
+        class="mb-6 flex h-28 w-28 items-center justify-center rounded-full shadow-lg sm:mb-10 sm:h-48 sm:w-48"
         :class="isDarkTheme ? 'border border-white/10 bg-primary-900/70' : 'bg-white/90'"
       >
         <component :is="startIconComponent || Cherry" :size="100" :style="{ color: accentColor }" />
       </div>
 
       <h1
-        class="font-elegant text-7xl font-bold leading-[1.05] tracking-tight sm:text-9xl"
+        class="font-elegant text-5xl font-bold leading-[1.05] tracking-tight sm:text-9xl"
         :style="hudTextStyle"
       >
         <HighlightedText :text="title" :color="accentColor" />
       </h1>
       <h2
         v-if="config.headline"
-        class="font-elegant mt-2 text-6xl font-bold leading-[1.05] tracking-tight sm:text-8xl"
+        class="font-elegant mt-2 text-4xl font-bold leading-[1.05] tracking-tight sm:text-8xl"
         :style="hudTextStyle"
       >
         <HighlightedText :text="config.headline" :color="accentColor" />
@@ -84,10 +84,10 @@
       </div>
 
       <div class="pointer-events-none absolute inset-x-0 top-0 px-6 sm:px-12" :style="phasePadding">
-        <GameHud :icon="Cherry" :label="title" :accent-color="accentColor" :dark="isDarkTheme">
+        <GameHud :icon="Cherry" :label="title" :accent-color="accentColor" :dark="isDarkTheme" hide-label-on-mobile>
           <div class="flex items-center gap-3">
             <div
-              class="flex items-center gap-2 rounded-full border-[1.5px] px-5 py-3 backdrop-blur"
+              class="flex items-center gap-2 rounded-full border-[1.5px] px-3.5 py-2.5 backdrop-blur sm:px-5 sm:py-3"
               :class="timeLeft <= 10 && phase === 'playing' ? 'cf-urgent' : ''"
               :style="timeLeft <= 10 && phase === 'playing' ? urgentChipStyle : chipStyle"
             >
@@ -95,7 +95,7 @@
               <span class="text-2xl font-extrabold tabular-nums sm:text-3xl">{{ clockText }}</span>
             </div>
             <div
-              class="flex items-center gap-2 rounded-full border-[1.5px] px-5 py-3 backdrop-blur"
+              class="flex items-center gap-2 rounded-full border-[1.5px] px-3.5 py-2.5 backdrop-blur sm:px-5 sm:py-3"
               :style="chipStyle"
             >
               <Star :size="24" class="shrink-0 fill-current" :style="{ color: accentColor }" />
@@ -248,6 +248,7 @@ const FRUIT_POINTS = 10
 const COMBO_MIN = 3 // frutas num mesmo corte pra valer combo
 const COMBO_WINDOW = 0.28 // s entre um corte e outro pra contar no mesmo combo
 const BOMB_PENALTY = 50
+const BOMB_TIME_PENALTY = 5 // s de tempo que cada bomba cortada tira
 const COUNTDOWN_SECONDS = 3
 const NO_BOMB_START = 3 // s iniciais sem bomba
 const WIN_SCORE = 300
@@ -267,7 +268,7 @@ const hintText = computed(() => {
   if (settings.value.bombs === 'off') return 'Deslize o dedo para cortar o máximo de frutas'
   if (settings.value.bombs === 'end')
     return 'Deslize o dedo para cortar as frutas — se cortar uma bomba, acabou!'
-  return `Deslize o dedo para cortar as frutas — cada bomba tira ${BOMB_PENALTY} pontos`
+  return `Deslize o dedo para cortar as frutas — cada bomba tira ${BOMB_PENALTY} pontos e ${BOMB_TIME_PENALTY} segundos`
 })
 
 // ---- estado reativo (só o que aparece no HUD/resultado) ---------------------
@@ -746,7 +747,12 @@ function hitBomb(o) {
     const lost = Math.min(score.value, BOMB_PENALTY)
     score.value -= lost
     scorePulse.value += 1
-    addText(`-${BOMB_PENALTY}`, o.x, o.y, '#ef4444', Math.min(96, Math.max(52, W * 0.08)), 1.1)
+    const textSize = Math.min(96, Math.max(52, W * 0.08))
+    addText(`-${BOMB_PENALTY}`, o.x, o.y, '#ef4444', textSize, 1.1)
+    // além dos pontos, a bomba come tempo de jogo: se não sobrar tempo, a rodada acaba na hora
+    playTime += BOMB_TIME_PENALTY
+    addText(`-${BOMB_TIME_PENALTY}s`, o.x, o.y + textSize * 1.05, '#fbbf24', textSize * 0.8, 1.1)
+    if (playTime >= settings.value.duration) endRound(false)
   }
 }
 
