@@ -14,6 +14,8 @@ import AcerteTempoPlayer from './acerte-o-tempo/AcerteTempoPlayer.vue'
 import AcerteTempoEditor from './acerte-o-tempo/AcerteTempoEditor.vue'
 import PareNoAlvoPlayer from './pare-no-alvo/ParePlayer.vue'
 import PareNoAlvoEditor from './pare-no-alvo/PareEditor.vue'
+import CortaFrutasPlayer from './corta-frutas/CortaFrutasPlayer.vue'
+import CortaFrutasEditor from './corta-frutas/CortaFrutasEditor.vue'
 import RoletaPlayer from './roleta-de-brindes/RoletaPlayer.vue'
 import RoletaPrizesEditor from './roleta-de-brindes/RoletaPrizesEditor.vue'
 
@@ -73,6 +75,12 @@ export const gameRegistry = {
     // o ranking (por tentativa) é buscado pelo próprio jogo
     wantsPublicToken: true,
     ownsRanking: true,
+  },
+  'corta-frutas': {
+    player: CortaFrutasPlayer,
+    editor: CortaFrutasEditor,
+    editorField: 'fruit',
+    defaultConfig: () => ({ fruit: { duration: 60, bombs: 'penalty', speed: 1 } }),
   },
   'roleta-de-brindes': {
     player: RoletaPlayer,

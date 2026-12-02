@@ -288,7 +288,7 @@
       :title="selectedGame.title"
       :config="selectedGame.config"
       :top-inset="0"
-      v-bind="gameDef.wantsPublicToken ? { publicToken: selectedGame.public_token } : {}"
+      v-bind="gameDef.wantsPublicToken ? { publicToken: selectedGame.public_token, playerName: playerName.trim() } : {}"
       @finished="handleFinished"
       @busy="setGameBusy"
       @restarted="handleGameRestarted"

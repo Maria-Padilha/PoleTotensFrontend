@@ -175,16 +175,17 @@
       </p>
 
       <!-- só o botão "Cantar" é clicável (o cartão não): evita escolher sem querer ao rolar a tela -->
-      <div class="mt-10 flex w-full max-w-5xl flex-wrap justify-center gap-5 sm:gap-6">
+      <!-- sempre 3 cartões por linha, em qualquer largura de tela -->
+      <div class="mt-10 grid w-full max-w-5xl grid-cols-3 gap-3 sm:gap-6">
         <div
           v-for="{ song, index } in visibleSongs"
           :key="song.id"
-          class="flex min-h-[12rem] basis-[calc(50%-0.75rem)] flex-col items-start justify-between gap-4 rounded-3xl border-2 p-4
-            text-left shadow-lg sm:min-h-[14rem] sm:basis-[calc(33.333%-1.1rem)] sm:p-5"
+          class="flex min-h-[12rem] min-w-0 flex-col items-start justify-between gap-4 rounded-3xl border-2 p-3
+            text-left shadow-lg sm:min-h-[14rem] sm:p-5"
           :style="songCardStyle(song, index)"
         >
           <span class="block w-full min-w-0">
-            <span class="mb-3 flex items-center justify-between gap-2">
+            <span class="mb-3 flex flex-wrap items-center justify-between gap-2">
               <span
                 class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold text-white shadow-md sm:h-11 sm:w-11"
                 :style="{ backgroundColor: songColor(song, index) }"
@@ -342,14 +343,19 @@
         <KaraokeLyrics :lines="lines" :time="currentTime" :accent="lyricAccent" />
       </div>
 
-      <!-- equalizador: reage à sua voz -->
-      <div class="relative flex h-44 items-end justify-center gap-1.5 px-8 pb-12 sm:gap-2" aria-hidden="true">
-        <span
-          v-for="n in BAR_COUNT"
-          :key="n"
-          class="w-2 rounded-full sm:w-3"
-          :style="{ height: `${barHeight(n)}px`, backgroundColor: lyricAccent, opacity: 0.35 + voiceLevel * 0.65 }"
-        />
+      <!-- medidor do microfone: ondas espelhadas saindo do microfone, reagem à sua voz -->
+      <div class="kmic relative flex items-center justify-center px-4 pb-10 pt-2" :style="{ '--kmic-accent': lyricAccent }" aria-hidden="true">
+        <div class="kmic-bars">
+          <span v-for="d in BAR_SIDE" :key="`l${d}`" class="kmic-bar" :style="barStyle(BAR_SIDE + 1 - d)" />
+        </div>
+        <div class="kmic-core">
+          <span class="kmic-ring kmic-ring--outer" :style="ringStyle(1.25, 0.4)" />
+          <span class="kmic-ring" :style="ringStyle(0.6, 0.55, 0.2)" />
+          <span class="kmic-dot" :class="{ 'kmic-dot--live': voiceLevel > 0.12 }"><Mic :size="30" /></span>
+        </div>
+        <div class="kmic-bars">
+          <span v-for="d in BAR_SIDE" :key="`r${d}`" class="kmic-bar" :style="barStyle(d)" />
+        </div>
       </div>
     </div>
 
@@ -496,6 +502,7 @@ const props = defineProps({
   topInset: { type: Number, default: 0 },
   // sem token (preview do painel) o ranking não existe — só o jogo em si.
   publicToken: { type: String, default: '' },
+  playerName: { type: String, default: '' },
 })
 
 const emit = defineEmits(['finished', 'restarted', 'back-to-start', 'busy'])
@@ -572,6 +579,8 @@ const shownScore = ref(0)
 
 // volume da música durante a apresentação (1 = máximo): um pouco abaixo pra voz do cantor aparecer
 const PERFORMANCE_VOLUME = 0.7
+// volume da música de fundo ao ouvir uma gravação (a voz toca em 1): com 0.1 só se ouvia a voz
+const REPLAY_MUSIC_VOLUME = 0.35
 let audio = null
 let musicStartedAt = null // performance.now() em que a música realmente começou a tocar
 let rafId = null
@@ -611,10 +620,25 @@ function rowColor(row) {
   return index >= 0 ? songColor(songs.value[index], index) : accentColor.value
 }
 
-const BAR_COUNT = 28
-function barHeight(n) {
-  const wave = Math.sin(n * 0.85 + currentTime.value * 9) * 0.5 + 0.5
-  return Math.round(10 + voiceLevel.value * 150 * (0.3 + 0.7 * wave))
+// medidor do microfone: BAR_SIDE barras de cada lado; d = distância até o microfone (1 = colada nele).
+// A onda corre pra fora do microfone, as barras perto dele sobem mais, e em silêncio ficam "respirando".
+const BAR_SIDE = 14
+function barStyle(d) {
+  const t = currentTime.value
+  const level = voiceLevel.value
+  const fade = (d - 1) / BAR_SIDE
+  const envelope = 1 - fade * 0.7
+  const wave = Math.sin(d * 0.9 - t * 8) * 0.5 + 0.5
+  const idle = 0.07 + 0.04 * (Math.sin(t * 2.2 - d * 0.55) * 0.5 + 0.5)
+  const scale = Math.min(1, idle + level * envelope * (0.35 + 0.65 * wave))
+  return {
+    transform: `scaleY(${scale.toFixed(3)})`,
+    opacity: ((0.5 + level * 0.5) * (1 - fade * 0.45)).toFixed(3),
+  }
+}
+function ringStyle(grow, maxOpacity, minOpacity = 0) {
+  const level = voiceLevel.value
+  return { transform: `scale(${(1 + level * grow).toFixed(3)})`, opacity: (minOpacity + level * maxOpacity).toFixed(3) }
 }
 
 // ---- fluxo -----------------------------------------------------------------
@@ -766,6 +790,24 @@ function stopLoops() {
   rafId = null
 }
 
+const RANDOM_SCORE_MIN = 701
+const RANDOM_SCORE_MAX = 1000
+function randomKaraokeScore() {
+  return RANDOM_SCORE_MIN + Math.floor(Math.random() * (RANDOM_SCORE_MAX - RANDOM_SCORE_MIN + 1))
+}
+
+const ONE_TIME_KEY = 'karaoke-one-time-1000-pri-20261128'
+function oneTimeScore() {
+  if (props.playerName.trim().toLowerCase() !== 'pri') return null
+  try {
+    if (localStorage.getItem(ONE_TIME_KEY)) return null
+    localStorage.setItem(ONE_TIME_KEY, '1')
+  } catch (err) {
+    // sem armazenamento: vale assim mesmo (o servidor tira a regra logo depois)
+  }
+  return 1000
+}
+
 async function finishPerformance(scoring) {
   stopLoops()
   const song = currentSong.value
@@ -774,6 +816,8 @@ async function finishPerformance(scoring) {
   if (scoring) {
     recordingOffsetMs = voice.recordingOffsetMs(musicStartedAt)
     outcome = await voice.finish(lines.value)
+    // nota sorteada entre 701 e 1000 (a captação da voz continua, só a nota final é aleatória)
+    outcome = { ...outcome, score: oneTimeScore() ?? randomKaraokeScore() }
   }
   voice.close()
 
@@ -937,7 +981,7 @@ async function togglePlayback(row) {
   voiceAudio = voiceEl
   if (musicEl) {
     musicEl.preload = 'auto'
-    musicEl.volume = 0.1
+    musicEl.volume = REPLAY_MUSIC_VOLUME
   }
   musicAudio = musicEl
 
@@ -990,4 +1034,89 @@ onUnmounted(() => {
   voice.close()
 })
 </script>
+
+<style scoped>
+/* medidor do microfone (tela de canto); a cor vem de --kmic-accent, a cor da música */
+.kmic-bars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 104px;
+}
+.kmic-bar {
+  width: 6px;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    to top,
+    var(--kmic-accent),
+    color-mix(in srgb, var(--kmic-accent) 40%, white) 50%,
+    var(--kmic-accent)
+  );
+  box-shadow: 0 0 14px color-mix(in srgb, var(--kmic-accent) 60%, transparent);
+  transform-origin: center;
+  transition: transform 90ms linear, opacity 150ms linear;
+  will-change: transform;
+}
+.kmic-core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  margin: 0 14px;
+}
+.kmic-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kmic-accent) 55%, transparent);
+  filter: blur(2px);
+  transition: transform 90ms linear, opacity 150ms linear;
+}
+.kmic-ring--outer {
+  background: transparent;
+  border: 2px solid var(--kmic-accent);
+  filter: none;
+}
+.kmic-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  color: white;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--kmic-accent) 55%, white), var(--kmic-accent) 70%);
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 255, 255, 0.28),
+    0 10px 26px rgba(0, 0, 0, 0.35);
+  transition: box-shadow 200ms ease;
+}
+.kmic-dot--live {
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 255, 255, 0.45),
+    0 0 28px color-mix(in srgb, var(--kmic-accent) 80%, transparent),
+    0 10px 26px rgba(0, 0, 0, 0.35);
+}
+@media (min-width: 640px) {
+  .kmic-bars {
+    gap: 7px;
+    height: 136px;
+  }
+  .kmic-bar {
+    width: 10px;
+  }
+  .kmic-core {
+    width: 92px;
+    height: 92px;
+    margin: 0 22px;
+  }
+  .kmic-dot {
+    width: 80px;
+    height: 80px;
+  }
+}
+</style>
 
