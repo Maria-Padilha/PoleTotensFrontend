@@ -54,8 +54,7 @@
 
       <template v-if="hasWords">
         <button
-          class="mt-9 rounded-2xl border px-16 py-8 text-3xl font-bold tracking-wide text-white
-            transition-transform active:scale-95 sm:text-4xl"
+          class="mt-7 sm:mt-9 rounded-2xl border px-10 sm:px-16 py-5 sm:py-8 text-2xl font-bold tracking-wide text-white transition-transform active:scale-95 sm:text-4xl"
           :style="buttonStyle"
           @click="start"
         >
@@ -177,7 +176,7 @@
       :style="phasePadding"
     >
       <div
-        class="relative w-full max-w-xl rounded-[2.5rem] p-10 pt-14 shadow-2xl backdrop-blur sm:p-12 sm:pt-16"
+        class="relative w-full max-w-xl rounded-[2.5rem] p-6 pt-12 shadow-2xl backdrop-blur sm:p-12 sm:pt-16"
         :class="cardSurfaceClass"
       >
         <div
@@ -213,16 +212,14 @@
 
       <div class="mt-12 flex w-full max-w-xl flex-col items-stretch gap-5">
         <button
-          class="inline-flex items-center justify-center gap-4 rounded-2xl px-14 py-8 text-3xl font-extrabold
-            text-white shadow-xl transition-transform active:scale-[0.98] sm:text-4xl"
+          class="inline-flex items-center justify-center gap-3 sm:gap-4 rounded-2xl px-8 sm:px-14 py-5 sm:py-8 text-xl font-extrabold text-white shadow-xl transition-transform active:scale-[0.98] sm:text-4xl"
           :style="{ backgroundColor: accentColor }"
           @click="restart"
         >
           <RotateCcw :size="36" /> Jogar novamente
         </button>
         <button
-          class="inline-flex items-center justify-center gap-4 rounded-2xl border-2 px-14 py-8 text-3xl
-            font-extrabold shadow-lg transition-transform active:scale-[0.98] sm:text-4xl"
+          class="inline-flex items-center justify-center gap-3 sm:gap-4 rounded-2xl border-2 px-8 sm:px-14 py-5 sm:py-8 text-xl font-extrabold shadow-lg transition-transform active:scale-[0.98] sm:text-4xl"
           :style="outlineButtonStyle"
           @click="backToStart"
         >

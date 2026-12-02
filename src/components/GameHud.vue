@@ -10,7 +10,7 @@
       </div>
 
       <!-- pontos (ou o que o jogo quiser, via slot) -->
-      <div class="shrink-0"><slot>
+      <div class="gh-right shrink-0"><slot>
         <div class="gh-chip" :style="chipStyle">
           <Star :size="24" :style="{ color: accentColor }" class="shrink-0 fill-current" />
           <span class="text-2xl font-extrabold tabular-nums sm:text-3xl">{{ points }}</span>
@@ -79,6 +79,10 @@ const chipStyle = computed(() =>
 /* o chip de pontos não tem ícone redondo à esquerda: padding simétrico */
 .gh-chip:not(:has(.gh-icon)) {
   padding: 0.6rem 1.4rem;
+}
+/* o chip da direita nunca encolhe (o max-width % do chip da esquerda não vale aqui) */
+.gh-right .gh-chip {
+  max-width: none;
 }
 @media (max-width: 480px) {
   .gh-chip {

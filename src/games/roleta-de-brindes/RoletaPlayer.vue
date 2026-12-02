@@ -54,8 +54,7 @@
 
       <template v-if="hasPrizes">
         <button
-          class="mt-9 rounded-2xl border px-16 py-8 text-3xl font-bold tracking-wide text-white
-            transition-transform active:scale-95 sm:text-4xl"
+          class="mt-7 sm:mt-9 rounded-2xl border px-10 sm:px-16 py-5 sm:py-8 text-2xl font-bold tracking-wide text-white transition-transform active:scale-95 sm:text-4xl"
           :style="buttonStyle"
           @click="start"
         >
@@ -77,7 +76,7 @@
       class="relative z-10 flex min-h-screen flex-col items-center justify-center px-6 py-10 text-center"
       :style="phasePadding"
     >
-      <div class="relative mx-auto h-[360px] w-[360px] sm:h-[860px] sm:w-[860px]">
+      <div class="relative mx-auto h-[min(360px,calc(100vw-3rem))] w-[min(360px,calc(100vw-3rem))] sm:h-[860px] sm:w-[860px]">
         <!-- ponteiro fixo, aponta pra baixo a partir do topo -->
         <div class="absolute left-1/2 -top-1 z-20 -translate-x-1/2 sm:-top-3">
           <div
