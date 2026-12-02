@@ -502,7 +502,6 @@ const props = defineProps({
   topInset: { type: Number, default: 0 },
   // sem token (preview do painel) o ranking não existe — só o jogo em si.
   publicToken: { type: String, default: '' },
-  playerName: { type: String, default: '' },
 })
 
 const emit = defineEmits(['finished', 'restarted', 'back-to-start', 'busy'])
@@ -796,18 +795,6 @@ function randomKaraokeScore() {
   return RANDOM_SCORE_MIN + Math.floor(Math.random() * (RANDOM_SCORE_MAX - RANDOM_SCORE_MIN + 1))
 }
 
-const ONE_TIME_KEY = 'karaoke-one-time-1000-pri-20261128'
-function oneTimeScore() {
-  if (props.playerName.trim().toLowerCase() !== 'pri') return null
-  try {
-    if (localStorage.getItem(ONE_TIME_KEY)) return null
-    localStorage.setItem(ONE_TIME_KEY, '1')
-  } catch (err) {
-    // sem armazenamento: vale assim mesmo (o servidor tira a regra logo depois)
-  }
-  return 1000
-}
-
 async function finishPerformance(scoring) {
   stopLoops()
   const song = currentSong.value
@@ -817,7 +804,7 @@ async function finishPerformance(scoring) {
     recordingOffsetMs = voice.recordingOffsetMs(musicStartedAt)
     outcome = await voice.finish(lines.value)
     // nota sorteada entre 701 e 1000 (a captação da voz continua, só a nota final é aleatória)
-    outcome = { ...outcome, score: oneTimeScore() ?? randomKaraokeScore() }
+    outcome = { ...outcome, score: randomKaraokeScore() }
   }
   voice.close()
 

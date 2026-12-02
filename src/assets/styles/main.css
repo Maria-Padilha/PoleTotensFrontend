@@ -174,3 +174,12 @@ html.kiosk textarea {
   -webkit-user-select: text;
   user-select: text;
 }
+/* sem barra de rolagem visível no totem (a rolagem por toque continua funcionando) */
+html.kiosk,
+html.kiosk body {
+  scrollbar-width: none;
+}
+html.kiosk body::-webkit-scrollbar,
+html.kiosk::-webkit-scrollbar {
+  display: none;
+}
