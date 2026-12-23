@@ -29,8 +29,60 @@
         </div>
       </div>
 
-      <!-- tabela: todos os jogadores -->
+      <!-- pódio: o top 3 sobe em barras e o nome só aparece depois (suspense) -->
+      <div v-if="podium.length" :key="`podium-${slide.title}-${cycle}`" class="pd mt-6 flex shrink-0 items-end justify-center gap-3 sm:mt-8 sm:gap-5">
+        <div
+          v-for="col in podium"
+          :key="col.row.name + col.index"
+          class="pd-col flex min-w-0 flex-1 flex-col items-center justify-end"
+          :class="[`pd-p${col.index + 1}`, isMine(col.row) ? 'pd-mine' : '']"
+          :style="col.vars"
+        >
+          <!-- nome e pontos: ficam escondidos atrás do "?" até a barra terminar de subir -->
+          <div class="relative mb-2 flex w-full flex-col items-center text-center">
+            <!-- selo de mistério: círculo da cor da medalha, com anéis pulsando e o nome ainda "em branco" -->
+            <span class="pd-mystery absolute inset-x-0 bottom-1 flex flex-col items-center gap-2" :style="{ '--medal': medal(col.index) }" aria-hidden="true">
+              <span class="pd-seal" :class="col.index === 0 ? 'pd-seal-lg' : ''">
+                <i class="pd-ring" />
+                <i class="pd-ring pd-ring-2" />
+                <span class="pd-q">?</span>
+              </span>
+              <span class="pd-skel w-3/5" />
+              <span class="pd-skel pd-skel-short w-2/5" />
+            </span>
+            <div class="pd-reveal flex w-full min-w-0 flex-col items-center">
+              <span class="pd-crown mb-1" v-if="col.index === 0" aria-hidden="true">👑</span>
+              <span
+                class="block w-full truncate font-extrabold leading-tight"
+                :class="col.index === 0 ? 'text-3xl sm:text-5xl' : 'text-xl sm:text-3xl'"
+                :style="{ ...textStyle, color: titleColor, fontWeight: 800 }"
+              >
+                {{ col.row.name }}
+              </span>
+              <span
+                class="mt-0.5 block w-full truncate font-bold"
+                :class="col.index === 0 ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-2xl'"
+                :style="{ ...textStyle, color: accent, fontWeight: 800 }"
+              >
+                {{ col.row.scoreText || formatScore(col.row.score) }}
+              </span>
+              <span v-if="col.row.song" class="block w-full truncate text-sm sm:text-lg" :style="mutedStyle">{{ col.row.song }}</span>
+            </div>
+          </div>
+
+          <!-- a barra sobe -->
+          <div class="pd-bar flex w-full items-start justify-center rounded-t-3xl pt-3 sm:pt-5" :style="{ background: barGradient(col.index) }">
+            <span class="font-elegant text-4xl font-extrabold sm:text-7xl" :style="{ color: 'rgba(16,42,45,0.85)' }">{{ col.row.position }}º</span>
+          </div>
+          <span v-if="col.index === 0" class="pd-sparks" aria-hidden="true">
+            <i v-for="n in 14" :key="n" :style="sparkStyle(n)" />
+          </span>
+        </div>
+      </div>
+
+      <!-- tabela: o restante dos jogadores -->
       <div
+        v-if="listRows.length"
         class="@container mt-8 flex min-h-0 flex-col overflow-hidden rounded-[2rem] border-2"
         :style="panelStyle"
       >
@@ -39,14 +91,16 @@
           <span>Jogador</span>
           <span v-if="slide.showSong" class="hidden whitespace-nowrap @3xl:block">{{ slide.detailLabel || 'Música' }}</span>
           <span class="whitespace-nowrap text-right">{{ slide.scoreLabel || 'Pontos' }}</span>
+          <span v-if="hasAction" />
         </div>
 
         <div ref="scroller" class="rb-scroll min-h-0 flex-1 overflow-y-auto">
+          <TransitionGroup name="rk" tag="div">
           <div
-            v-for="(row, idx) in slide.rows"
-            :key="`${slide.title}-${row.position}-${row.name}-${row.id ?? idx}`"
+            v-for="(row, idx) in displayRows"
+            :key="rowKey(row)"
             class="rb-row grid items-center gap-4 px-6 py-4 sm:px-10"
-            :class="[gridCols, row.position <= 3 ? 'rb-top' : '', isMine(row) ? 'rb-mine' : '']"
+            :class="[gridCols, row.position <= 3 ? 'rb-top' : '', isMine(row) ? 'rb-mine' : '', climbing.has(rowKey(row)) ? 'rk-climb' : '', entered && listAnimated ? 'rk-settled' : '']"
             :style="[rowStyle(row), rowMotion(row, idx)]"
           >
             <span
@@ -66,7 +120,9 @@
             <span class="whitespace-nowrap text-right font-bold" :class="row.position <= 3 ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'" :style="scoreStyle(row)">
               {{ row.scoreText || formatScore(row.score) }}
             </span>
+            <span v-if="hasAction" class="flex justify-end"><slot name="action" :row="row" /></span>
           </div>
+          </TransitionGroup>
         </div>
       </div>
 
@@ -85,7 +141,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch, nextTick, onBeforeUnmount } from 'vue'
+import { computed, ref, reactive, watch, nextTick, onBeforeUnmount, useSlots } from 'vue'
 import { resolveAppearance, backgroundStyle, fontStack, loadFont, DEFAULT_APPEARANCE } from '@/utils/appearance'
 
 const props = defineProps({
@@ -197,11 +253,18 @@ const activeTabStyle = computed(() => ({
 
 // Painel largo (>= 48rem): # | jogador | detalhe | pontuação, com larguras fixas iguais em todas as linhas.
 // Painel estreito: # | jogador (com o detalhe embaixo) | pontuação — o nome nunca some.
-const gridCols = computed(() =>
-  props.slide.showSong
+const slots = useSlots()
+const hasAction = computed(() => !!slots.action)
+const gridCols = computed(() => {
+  if (hasAction.value) {
+    return props.slide.showSong
+      ? 'grid-cols-[4rem_minmax(0,1fr)_auto_4.5rem] sm:grid-cols-[4.5rem_minmax(0,1fr)_auto_4.5rem] @3xl:grid-cols-[4.5rem_minmax(0,1fr)_14rem_12rem_4.5rem]'
+      : 'grid-cols-[4rem_minmax(0,1fr)_auto_4.5rem] sm:grid-cols-[4.5rem_minmax(0,1fr)_auto_4.5rem]'
+  }
+  return props.slide.showSong
     ? 'grid-cols-[4rem_minmax(0,1fr)_auto] sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] @3xl:grid-cols-[4.5rem_minmax(0,1fr)_14rem_12rem]'
     : 'grid-cols-[4rem_minmax(0,1fr)_auto] sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]'
-)
+})
 
 function positionColor(position) {
   if (position === 1) return '#f4b400'
@@ -220,18 +283,135 @@ function rowStyle(row) {
 const nameStyle = (row) => ({ ...textStyle.value, color: row.position <= 3 ? titleColor.value : textColor.value, fontWeight: row.position <= 3 ? 800 : 600 })
 const scoreStyle = (row) => ({ ...textStyle.value, color: row.position <= 3 ? accent.value : textColor.value, fontWeight: 800 })
 
+// ---- pódio (top 3) ----------------------------------------------------------
+// As barras sobem uma de cada vez, do 3º pro 1º, e o nome de cada uma só aparece quando ela termina
+// de subir. Tudo é CSS com atraso (sem JS rodando por quadro); os tempos abaixo ficam em ms.
+const PODIUM_TIMES = [
+  { start: 3300, rise: 1900 }, // 1º: sobe devagar, com mais suspense
+  { start: 1700, rise: 1000 }, // 2º
+  { start: 300, rise: 900 }, // 3º
+]
+const REVEAL_GAP = 250
+const PODIUM_TOTAL = 6400 // até o fim da revelação do 1º; a lista entra depois
+
+// O pódio só existe no ranking geral; os rankings dos jogos ficam em lista (com as linhas subindo).
+const usePodium = computed(() => props.slide.kind === 'overall')
+
+const podium = computed(() => {
+  if (!usePodium.value) return []
+  const rows = props.slide.rows.slice(0, 3)
+  // ordem na tela: 2º, 1º, 3º (o 1º no meio)
+  const order = [1, 0, 2].filter((i) => rows[i])
+  return order.map((index) => {
+    const t = PODIUM_TIMES[index]
+    return {
+      index,
+      row: rows[index],
+      vars: { '--rise-delay': `${t.start}ms`, '--rise-dur': `${t.rise}ms`, '--reveal-delay': `${t.start + t.rise + REVEAL_GAP}ms` },
+    }
+  })
+})
+const listRows = computed(() => (podium.value.length ? props.slide.rows.slice(3) : props.slide.rows))
+const listDelay = computed(() => (podium.value.length ? PODIUM_TOTAL : 0))
+
+const medal = (index) => ['#f4b400', '#cbd5e1', '#d98a3d'][index] || accent.value
+const barGradient = (index) =>
+  [
+    'linear-gradient(180deg, #ffe58a 0%, #f4b400 55%, #c98700 100%)',
+    'linear-gradient(180deg, #f1f5f9 0%, #cbd5e1 55%, #94a3b8 100%)',
+    'linear-gradient(180deg, #f6c08a 0%, #d98a3d 55%, #a8601c 100%)',
+  ][index]
+
+// confete do 1º lugar: espalha em leque quando o nome aparece
+function sparkStyle(n) {
+  const angle = (n / 14) * Math.PI * 2
+  const dist = 90 + (n % 4) * 26
+  const colors = ['#ffe58a', '#f4b400', '#ffffff', '#fb7185', '#34d399', '#60a5fa']
+  return {
+    '--dx': `${Math.cos(angle) * dist}px`,
+    '--dy': `${Math.sin(angle) * dist * 0.8 - 40}px`,
+    backgroundColor: colors[n % colors.length],
+    animationDelay: `${PODIUM_TIMES[0].start + PODIUM_TIMES[0].rise + REVEAL_GAP + (n % 5) * 40}ms`,
+  }
+}
+
+// ---- lista com linhas subindo de posição (estilo Kahoot) ----------------------
+// A lista começa numa ordem "anterior" (cada bloco de 3 linhas invertido: quem é 1º começa em 3º) e vai
+// se ajeitando bloco a bloco, de baixo pra cima: cada linha que sobe passa por cima das outras, brilhando.
+// O último bloco, o do topo, é o clímax. Só as primeiras 12 linhas se mexem; o resto fica quieto.
+const rowKey = (row) => `${props.slide.title}-${row.position}-${row.name}-${row.id ?? ''}`
+const displayRows = ref([])
+const climbing = reactive(new Set())
+const BLOCK = 3
+const ANIMATED_ROWS = 12
+const SETTLE_START = 1400
+const SETTLE_STEP = 800
+let settleTimers = []
+// Mover uma linha no DOM reinicia a animação de entrada dela (a linha "piscaria" de novo): depois que
+// todas entraram, a animação de entrada é desligada pra reordenar só deslizando.
+const entered = ref(false)
+const listAnimated = computed(() => !usePodium.value && props.highlightId == null)
+
+function clearSettle() {
+  settleTimers.forEach(clearTimeout)
+  settleTimers = []
+  climbing.clear()
+}
+
+function setupList() {
+  clearSettle()
+  entered.value = false
+  settleTimers.push(setTimeout(() => (entered.value = true), 1250))
+  const final = listRows.value
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const animated = final.slice(0, ANIMATED_ROWS)
+  // com a jogada recém-feita em destaque (dentro do jogo), a linha dela já sobe sozinha
+  if (usePodium.value || reduced || props.highlightId != null || animated.length < 2) {
+    displayRows.value = [...final]
+    return
+  }
+
+  const blocks = []
+  for (let i = 0; i < animated.length; i += BLOCK) blocks.push(i)
+  const current = [...final]
+  blocks.forEach((start) => {
+    const part = final.slice(start, start + BLOCK).reverse()
+    current.splice(start, part.length, ...part)
+  })
+  displayRows.value = [...current]
+
+  // do bloco de baixo até o do topo (o 1º lugar sobe por último)
+  ;[...blocks].reverse().forEach((start, step) => {
+    settleTimers.push(
+      setTimeout(() => {
+        const before = [...current]
+        current.splice(start, Math.min(BLOCK, final.length - start), ...final.slice(start, start + BLOCK))
+        climbing.clear()
+        current.forEach((row, i) => {
+          if (before.indexOf(row) > i) climbing.add(rowKey(row))
+        })
+        displayRows.value = [...current]
+        settleTimers.push(setTimeout(() => climbing.clear(), SETTLE_STEP - 100))
+      }, SETTLE_START + step * SETTLE_STEP)
+    )
+  })
+}
+
+watch(() => [props.slide, props.cycle, props.highlightId], setupList, { immediate: true })
+onBeforeUnmount(clearSettle)
+
 const isMine = (row) => props.highlightId != null && row.id === props.highlightId
-const mineIndex = computed(() => (props.highlightId == null ? -1 : props.slide.rows.findIndex((r) => r.id === props.highlightId)))
+const mineIndex = computed(() => (props.highlightId == null ? -1 : listRows.value.findIndex((r) => r.id === props.highlightId)))
 
 // Entrada das linhas: sobem em sequência. A jogada recém-feita vem de baixo, passando por cima das
 // outras até o lugar dela; as que ficam abaixo dela entram depois, "descendo" pra dar lugar.
 function rowMotion(row, idx) {
   if (isMine(row)) {
-    const k = Math.min(6, Math.max(1, props.slide.rows.length - idx))
-    return { '--k': k, '--d': '0ms' }
+    const k = Math.min(6, Math.max(1, listRows.value.length - idx))
+    return { '--k': k, '--d': `${listDelay.value}ms` }
   }
   const after = mineIndex.value >= 0 && idx > mineIndex.value
-  const base = Math.min(idx, 12) * 55
+  const base = Math.min(idx, 12) * 55 + listDelay.value
   return { '--d': `${after ? base + 1300 : base}ms` }
 }
 
@@ -259,8 +439,11 @@ async function startAutoScroll() {
 
   // espera um instante lendo o topo, rola até o fim e para um instante lá
   const pause = 1800
-  const travel = Math.max(2000, props.duration - pause * 2)
-  const startedAt = performance.now() + pause
+  // o pódio (ou as linhas se ajeitando) ocupa os primeiros segundos
+  const settle = usePodium.value || props.highlightId != null ? 0 : SETTLE_START + Math.ceil(Math.min(listRows.value.length, ANIMATED_ROWS) / BLOCK) * SETTLE_STEP
+  const lead = listDelay.value + settle + pause
+  const travel = Math.max(2000, props.duration - lead - pause)
+  const startedAt = performance.now() + lead
   const step = (now) => {
     const progress = Math.min(1, Math.max(0, (now - startedAt) / travel))
     el.scrollTop = distance * progress
@@ -305,7 +488,7 @@ onBeforeUnmount(stopAutoScroll)
   z-index: 2;
   background: linear-gradient(90deg, rgba(244, 180, 0, 0.28), rgba(244, 180, 0, 0.08)) !important;
   box-shadow: inset 0 0 0 2px rgba(244, 180, 0, 0.85), 0 0 30px rgba(244, 180, 0, 0.35);
-  animation: rb-climb 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s backwards, rb-glow 1.4s ease-in-out 1.9s 3;
+  animation: rb-climb 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.5s + var(--d, 0ms)) backwards, rb-glow 1.4s ease-in-out calc(1.9s + var(--d, 0ms)) 3;
 }
 @keyframes rb-climb {
   0% {
@@ -331,7 +514,230 @@ onBeforeUnmount(stopAutoScroll)
   animation: rb-fade 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
+/* ---- linhas subindo de posição ---- */
+.rb-row.rk-settled {
+  animation: none;
+}
+.rk-move {
+  transition: transform 0.75s cubic-bezier(0.25, 1.15, 0.35, 1);
+}
+.rb-row {
+  transition: box-shadow 0.3s ease, background-color 0.3s ease;
+}
+.rk-climb {
+  position: relative;
+  z-index: 3;
+  background: linear-gradient(90deg, rgba(244, 180, 0, 0.32), rgba(244, 180, 0, 0.1)) !important;
+  box-shadow: inset 0 0 0 2px rgba(244, 180, 0, 0.9), 0 0 34px rgba(244, 180, 0, 0.45);
+}
+
+/* ---- pódio ---- */
+.pd {
+  /* altura fixa: a lista abaixo não pula enquanto as barras sobem */
+  height: 21rem;
+}
+.pd-col {
+  position: relative;
+  max-width: 17rem;
+}
+.pd-p1 { --h: 13rem; }
+.pd-p2 { --h: 9.5rem; }
+.pd-p3 { --h: 6.5rem; }
+@media (min-width: 640px) {
+  .pd {
+    height: 31rem;
+  }
+  .pd-p1 { --h: 20rem; }
+  .pd-p2 { --h: 14.5rem; }
+  .pd-p3 { --h: 10rem; }
+}
+.pd-bar {
+  height: var(--h);
+  box-shadow: 0 -10px 40px -14px rgba(0, 0, 0, 0.45), inset 0 3px 0 rgba(255, 255, 255, 0.5);
+  transform-origin: bottom;
+  overflow: hidden;
+  animation: pd-rise var(--rise-dur, 1000ms) cubic-bezier(0.25, 0.9, 0.3, 1) var(--rise-delay, 0ms) backwards;
+}
+@keyframes pd-rise {
+  from {
+    height: 0;
+  }
+}
+/* nome e pontos escondidos até a barra chegar lá em cima */
+.pd-reveal {
+  animation: pd-reveal 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) var(--reveal-delay, 0ms) backwards;
+}
+@keyframes pd-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.6);
+    filter: blur(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.pd-mystery {
+  opacity: 0;
+  animation:
+    pd-myst-in 0.4s ease var(--rise-delay, 0ms) both,
+    pd-myst-out 0.2s ease var(--reveal-delay, 0ms) forwards;
+}
+.pd-seal {
+  position: relative;
+  display: flex;
+  height: 3.6rem;
+  width: 3.6rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, var(--medal) 45%, color-mix(in srgb, var(--medal) 60%, #000) 100%);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--medal) 70%, transparent), inset 0 2px 0 rgba(255, 255, 255, 0.6);
+  animation: pd-seal-bob 1.1s ease-in-out var(--rise-delay, 0ms) infinite alternate;
+}
+.pd-seal-lg {
+  height: 4.6rem;
+  width: 4.6rem;
+}
+@media (min-width: 640px) {
+  .pd-seal { height: 5.2rem; width: 5.2rem; }
+  .pd-seal-lg { height: 6.6rem; width: 6.6rem; }
+}
+.pd-q {
+  position: relative;
+  font-family: Georgia, 'Playfair Display', serif;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  color: rgba(16, 42, 45, 0.85);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.pd-seal-lg .pd-q { font-size: 2.8rem; }
+@media (min-width: 640px) {
+  .pd-q { font-size: 3rem; }
+  .pd-seal-lg .pd-q { font-size: 4rem; }
+}
+.pd-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 3px solid var(--medal);
+  opacity: 0;
+  animation: pd-ring 1.6s ease-out var(--rise-delay, 0ms) infinite;
+}
+.pd-ring-2 {
+  animation-delay: calc(var(--rise-delay, 0ms) + 0.8s);
+}
+@keyframes pd-ring {
+  0% { opacity: 0.85; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+@keyframes pd-seal-bob {
+  from { transform: translateY(2px) rotate(-4deg); }
+  to { transform: translateY(-4px) rotate(4deg); }
+}
+/* barrinhas no lugar do nome e dos pontos, com brilho passando */
+.pd-skel {
+  display: block;
+  height: 0.9rem;
+  border-radius: 9999px;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.14) 30%, rgba(255, 255, 255, 0.5) 50%, rgba(255, 255, 255, 0.14) 70%);
+  background-size: 220% 100%;
+  animation: pd-skel 1.3s linear infinite;
+}
+.pd-skel-short {
+  height: 0.7rem;
+}
+@keyframes pd-skel {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+/* o "???" aparece quando a barra começa a subir, pulsa e some na hora da revelação */
+@keyframes pd-myst-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pd-myst-out {
+  to {
+    opacity: 0;
+  }
+}
+.pd-crown {
+  font-size: 2.4rem;
+  line-height: 1;
+  filter: drop-shadow(0 4px 10px rgba(244, 180, 0, 0.7));
+  animation: pd-crown 1.2s ease-in-out calc(var(--reveal-delay, 0ms) + 300ms) 3 alternate;
+}
+@keyframes pd-crown {
+  to {
+    transform: translateY(-6px) rotate(-6deg);
+  }
+}
+.pd-p1 .pd-bar {
+  animation-name: pd-rise, pd-glow;
+  animation-duration: var(--rise-dur, 1000ms), 1.6s;
+  animation-timing-function: cubic-bezier(0.25, 0.9, 0.3, 1), ease-in-out;
+  animation-delay: var(--rise-delay, 0ms), calc(var(--reveal-delay, 0ms) + 100ms);
+  animation-iteration-count: 1, 3;
+  animation-fill-mode: backwards, none;
+}
+@keyframes pd-glow {
+  50% {
+    box-shadow: 0 -10px 60px 6px rgba(244, 180, 0, 0.75), inset 0 3px 0 rgba(255, 255, 255, 0.6);
+  }
+}
+.pd-mine .pd-bar {
+  outline: 4px solid #ffffff;
+  outline-offset: 3px;
+}
+.pd-sparks {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.pd-sparks i {
+  position: absolute;
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: pd-spark 1.8s cubic-bezier(0.15, 0.7, 0.3, 1) backwards;
+}
+@keyframes pd-spark {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0) scale(0.4);
+  }
+  5% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) + 120px)) rotate(540deg) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .pd-bar,
+  .pd-reveal,
+  .pd-mystery,
+  .pd-seal,
+  .pd-ring,
+  .pd-skel,
+  .pd-crown,
+  .pd-sparks i,
   .rb-row,
   .rb-mine,
   .rb-fade {

@@ -340,34 +340,16 @@
             {{ finishResult.position }}º lugar
           </p>
 
-          <div v-if="displayRanking.length" class="mt-9 w-full">
-            <p class="mb-4 text-sm font-bold uppercase tracking-[0.3em]" :class="gameCardMutedClass">Ranking do jogo</p>
-            <TransitionGroup tag="div" name="rank" class="flex flex-col gap-3">
-              <div
-                v-for="(entry, i) in displayRanking"
-                :key="entry.name.toLowerCase()"
-                class="flex items-center gap-5 rounded-2xl px-6 py-5 text-left"
-                :class="isCurrentPlayer(entry.name) ? 'text-white shadow-md' : gameIsDarkTheme ? 'bg-white/5' : 'bg-cream'"
-                :style="isCurrentPlayer(entry.name) ? { backgroundColor: gameAccentColor } : {}"
-              >
-                <span
-                  class="font-elegant text-3xl font-bold"
-                  :class="isCurrentPlayer(entry.name) ? 'text-white/80' : gameCardMutedClass"
-                >
-                  {{ i + 1 }}
-                </span>
-                <span class="flex-1 text-xl font-bold sm:text-2xl" :class="isCurrentPlayer(entry.name) ? '' : gameCardTextClass">
-                  {{ entry.name }}
-                  <span v-if="entry.plays > 1" class="text-sm font-bold opacity-70">({{ entry.plays }}x)</span>
-                  <span v-if="isCurrentPlayer(entry.name) && showGainedBadge" class="ml-1 animate-bounce text-sm font-bold text-green-400">
-                    +{{ finishResult?.score ?? 0 }}
-                  </span>
-                </span>
-                <span class="text-xl font-bold sm:text-2xl" :class="isCurrentPlayer(entry.name) ? '' : gameCardTextClass">
-                  {{ isCurrentPlayer(entry.name) ? currentPlayerAnimatedTotal : entry.score }} pts
-                </span>
-              </div>
-            </TransitionGroup>
+          <!-- mesmo ranking (e mesmas animações) dos outros jogos; a linha de quem acabou de jogar sobe com destaque -->
+          <div v-if="postGameSlide.rows.length" class="-mx-6 mt-6 h-[52vh] min-h-[22rem] sm:-mx-10">
+            <RankingBoard
+              manual
+              transparent
+              :slide="postGameSlide"
+              :tone="gameIsDarkTheme ? 'dark' : 'light'"
+              :accent-color="gameAccentColor"
+              :highlight-id="postGameHighlight"
+            />
           </div>
         </div>
 
@@ -514,7 +496,12 @@ const currentAttractSlide = computed(() => attractSlides.value[attractIndex.valu
 // Quanto tempo cada ranking fica na tela: o suficiente pra ler (e rolar, se a tabela for longa).
 function durationFor(slide) {
   const rows = slide?.rows?.length || 0
-  return Math.min(60000, Math.max(8000, 7000 + Math.max(0, rows - 8) * 1400))
+  // o pódio (top 3) leva ~6,4 s pra subir e revelar os nomes; a lista do resto entra depois
+  // (só o ranking geral tem pódio; nos jogos as linhas levam ~4 s pra subir pro lugar delas)
+  const overall = slide?.kind === 'overall'
+  const intro = overall ? 6400 : 4000
+  const list = overall ? Math.max(0, rows - 3) : rows
+  return Math.min(70000, Math.max(8000, intro + 4000 + Math.max(0, list - 5) * 1400))
 }
 const attractDuration = computed(() => durationFor(currentAttractSlide.value))
 const attractTabs = computed(() =>
@@ -852,6 +839,25 @@ const showPostPlayActions = ref(false)
 let postPlayActionsTimer = null
 
 const displayRanking = ref([])
+
+// ranking pós-jogo no formato do RankingBoard (empate divide a posição)
+const postGameSlide = computed(() => {
+  let position = 0
+  const rows = displayRanking.value.map((entry, i) => {
+    if (i === 0 || entry.score !== displayRanking.value[i - 1].score) position = i + 1
+    return {
+      id: normalizeName(entry.name),
+      position,
+      name: entry.plays > 1 ? `${entry.name} (${entry.plays}x)` : entry.name,
+      score: entry.score,
+    }
+  })
+  return { kind: 'game', eyebrow: 'Ranking', title: 'Ranking do jogo', rows }
+})
+const postGameHighlight = computed(() => {
+  const name = normalizeName(finishResult.value?.playerName)
+  return displayRanking.value.some((e) => normalizeName(e.name) === name) ? name : null
+})
 const animatedScore = ref(0)
 const currentPlayerAnimatedTotal = ref(0)
 const showGainedBadge = ref(false)
@@ -926,27 +932,13 @@ function showRanking() {
   const gained = finishResult.value?.score ?? 0
   const name = normalizeName(finishResult.value?.playerName)
 
-  const before = finalRanking.map((entry) => ({ ...entry }))
-  const me = before.find((entry) => normalizeName(entry.name) === name)
-  const totalAfter = me ? me.score : gained
-  const totalBefore = Math.max(0, totalAfter - gained)
-  if (me) me.score = totalBefore
-  before.sort((a, b) => b.score - a.score)
+  const totalAfter = finalRanking.find((entry) => normalizeName(entry.name) === name)?.score ?? gained
 
-  displayRanking.value = before
-  currentPlayerAnimatedTotal.value = totalBefore
+  displayRanking.value = finalRanking
+  currentPlayerAnimatedTotal.value = totalAfter
   animatedScore.value = 0
   playCorrect()
   scoreAnimFrameId = animateValue((v) => (animatedScore.value = v), 0, gained, 900)
-
-  reorderTimer = setTimeout(() => {
-    showGainedBadge.value = true
-    displayRanking.value = finalRanking
-    totalAnimFrameId = animateValue((v) => (currentPlayerAnimatedTotal.value = v), totalBefore, totalAfter, 700)
-    badgeTimer = setTimeout(() => {
-      showGainedBadge.value = false
-    }, 1800)
-  }, 600)
 
   startRankingPoll()
 }
@@ -1055,11 +1047,12 @@ function clearIdleTimer() {
 }
 
 // Posição com empate: pontuações iguais dividem a mesma posição (1, 1, 3...).
-function rowsOf(list) {
+function rowsOf(list, showPlays = false) {
   let position = 0
   return list.map((entry, i) => {
     if (i === 0 || entry.score !== list[i - 1].score) position = i + 1
-    return { position, name: entry.name, score: entry.score, song: entry.song || '', scoreText: entry.display || '' }
+    const name = showPlays && entry.plays > 1 ? `${entry.name} (${entry.plays}x)` : entry.name
+    return { position, name, score: entry.score, song: entry.song || '', scoreText: entry.display || '' }
   })
 }
 
@@ -1080,7 +1073,7 @@ function buildAttractSlides(data) {
   }
 
   for (const game of data.rankings_by_game || []) {
-    const rows = rowsOf(game.ranking || [])
+    const rows = rowsOf(game.ranking || [], game.kind === 'timing' || game.kind === 'target')
     if (!rows.length) continue
     const timing = game.kind === 'timing'
     const target = game.kind === 'target'

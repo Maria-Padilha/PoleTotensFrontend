@@ -410,71 +410,40 @@
       </div>
     </div>
 
-    <!-- ranking de apresentações -->
-    <div
-      v-else-if="phase === 'ranking'"
-      class="relative z-10 flex min-h-screen flex-col items-center px-6 pb-20 text-center"
-      :style="phasePadding"
-    >
-      <!-- o respiro de cima fica aqui (e não no padding) porque o padding do topo é controlado pelo totem -->
-      <div class="h-16 shrink-0 sm:h-24" aria-hidden="true" />
-      <span
-        class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full text-white shadow-xl sm:h-24 sm:w-24"
-        :style="{ backgroundColor: accentColor }"
-      >
-        <Trophy :size="40" />
-      </span>
-      <h1 class="font-elegant mt-7 text-5xl font-bold sm:text-7xl" :style="hudTextStyle">Ranking do karaokê</h1>
-
-      <p v-if="rankingLoading && !ranking.length" class="mt-10 text-2xl" :style="hudSubTextStyle">Carregando...</p>
-      <p v-else-if="!ranking.length" class="mt-10 text-2xl" :style="hudSubTextStyle">
+    <!-- ranking de apresentações: mesmo visual/animação do ranking dos outros jogos, mais o botão de replay -->
+    <div v-else-if="phase === 'ranking'" class="relative z-10 h-screen" :style="phasePadding">
+      <p v-if="rankingLoading && !ranking.length" class="pt-40 text-center text-3xl" :style="hudSubTextStyle">Carregando…</p>
+      <p v-else-if="!ranking.length" class="pt-40 text-center text-3xl" :style="hudSubTextStyle">
         {{ publicToken ? 'Ninguém pontuou ainda.' : 'O ranking só aparece no jogo de verdade (não no preview).' }}
       </p>
-
-      <div v-else class="mt-12 flex w-full max-w-4xl flex-col gap-4">
-        <div
-          v-for="(row, i) in ranking"
-          :key="row.id"
-          class="flex items-center gap-4 rounded-2xl px-5 py-4 text-left shadow-lg backdrop-blur sm:gap-6 sm:px-8 sm:py-5"
-          :class="cardSurfaceClass"
-        >
-          <span
-            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-xl font-bold text-white sm:h-14 sm:w-14 sm:text-2xl"
-            :style="{ backgroundColor: positionColor(i + 1) }"
-          >
-            {{ i + 1 }}º
-          </span>
-          <span class="min-w-0 flex-1">
-            <span class="block truncate text-2xl font-bold sm:text-3xl" :class="cardTextClass">{{ row.player_name }}</span>
-            <span class="block truncate text-base sm:text-lg" :class="cardMutedClass">
-              <Music :size="14" class="mr-1 inline" />{{ row.song || 'Música' }}
-            </span>
-          </span>
-          <span class="font-elegant text-3xl font-bold sm:text-5xl" :style="{ color: rowColor(row) }">{{ row.score }}</span>
+      <RankingBoard
+        v-else
+        manual
+        transparent
+        :slide="rankingSlide"
+        :tone="isDarkTheme ? 'dark' : 'light'"
+        :accent-color="accentColor"
+      >
+        <template #action="{ row }">
           <button
             v-if="row.recording_url"
             type="button"
-            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-white shadow-md
-              transition-transform active:scale-90 sm:h-16 sm:w-16"
+            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-white shadow-md transition-transform active:scale-90"
             :style="{ backgroundColor: rowColor(row) }"
             :title="playingId === row.id ? 'Parar' : 'Ouvir apresentação'"
             @click="togglePlayback(row)"
           >
             <component :is="playingId === row.id ? Square : Play" :size="26" />
           </button>
-          <span v-else class="h-14 w-14 shrink-0 sm:h-16 sm:w-16" />
-        </div>
-      </div>
-
-      <div class="mt-10 flex flex-wrap justify-center gap-4">
-        <button
-          class="rounded-2xl border-2 px-10 py-5 text-2xl font-bold active:scale-95"
-          :style="outlineButtonStyle"
-          @click="closeRanking"
-        >
-          ← Voltar
-        </button>
-      </div>
+        </template>
+      </RankingBoard>
+      <button
+        class="absolute bottom-8 left-1/2 z-20 inline-flex -translate-x-1/2 items-center gap-3 rounded-2xl border-2 px-12 py-6 text-2xl font-bold backdrop-blur transition-transform active:scale-95 sm:text-3xl"
+        :style="outlineButtonStyle"
+        @click="closeRanking"
+      >
+        <Home :size="28" /> Voltar
+      </button>
     </div>
   </div>
 </template>
@@ -484,6 +453,7 @@ import { ref, reactive, computed, watch, onUnmounted } from 'vue'
 import { Search, Filter, ChevronDown, X, Mic, MicOff, Music, Play, Square, Trophy, RotateCcw, Home, ChevronRight, MousePointerClick, Clock } from '@lucide/vue'
 import HighlightedText from '@/components/HighlightedText.vue'
 import GameHud from '@/components/GameHud.vue'
+import RankingBoard from '@/components/RankingBoard.vue'
 import api from '@/services/api'
 import { useGameTheme } from '@/composables/useGameTheme'
 import { buildPlayableLines } from './lrc'
@@ -873,6 +843,16 @@ function backToStart() {
 const ranking = ref([])
 const rankingLoading = ref(false)
 const playingId = ref(null)
+
+// linhas no formato do RankingBoard (empate divide a posição); guarda a linha original pro replay
+const rankingSlide = computed(() => {
+  let position = 0
+  const rows = ranking.value.map((row, i) => {
+    if (i === 0 || row.score !== ranking.value[i - 1].score) position = i + 1
+    return { ...row, position, name: row.player_name, song: row.song || 'Música' }
+  })
+  return { kind: 'game', eyebrow: 'Ranking', title: 'Ranking do karaokê', showSong: true, detailLabel: 'Música', scoreLabel: 'Pontos', rows }
+})
 
 // Enquanto prepara/canta ou ouve uma gravação do ranking o totem não deve
 // resetar por inatividade — avisa o pai pra suspender o contador dele.

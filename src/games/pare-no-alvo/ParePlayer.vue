@@ -305,7 +305,7 @@ const rankingSlide = computed(() => {
     return {
       id: row.id,
       position,
-      name: row.name,
+      name: row.plays > 1 ? `${row.name} (${row.plays}x)` : row.name,
       score: row.cleared,
       scoreText: `${row.cleared} ${row.cleared === 1 ? 'nível' : 'níveis'}`,
       song: `precisão ${row.precision}% · ${row.score} pts`,
