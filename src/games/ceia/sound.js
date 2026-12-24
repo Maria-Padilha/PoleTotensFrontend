@@ -26,6 +26,16 @@ function loudest(buffer, seconds) {
   return best / 10
 }
 
+// a gravação vem muito baixa: quanto amplificar pra o pico do trecho chegar ao máximo
+function boost(buffer, start, seconds) {
+  const data = buffer.getChannelData(0)
+  const from = Math.floor(start * buffer.sampleRate)
+  const to = Math.min(data.length, from + Math.floor(seconds * buffer.sampleRate))
+  let peak = 0
+  for (let i = from; i < to; i++) peak = Math.max(peak, Math.abs(data[i]))
+  return peak ? Math.min(10, 1 / peak) : 1
+}
+
 // intervalo mínimo (s) entre dois iguais: tiro e abate vêm em rajada e virariam um ruído só
 const GAPS = {
   shot: 0.11,
@@ -201,7 +211,8 @@ export function createSounds(enabledRef) {
     try {
       const file = await (await fetch(roarUrl)).arrayBuffer()
       const buffer = await context.decodeAudioData(file)
-      roar = { buffer, start: loudest(buffer, ROAR_SECONDS) }
+      const start = loudest(buffer, ROAR_SECONDS)
+      roar = { buffer, start, level: boost(buffer, start, ROAR_SECONDS) }
     } catch (err) {
       // sem o arquivo, o chefe entra só com o estrondo sintetizado
     }
@@ -215,8 +226,8 @@ export function createSounds(enabledRef) {
     source.playbackRate.value = 0.85 // um pouco mais grave: bicho maior
     const gain = ctx.createGain()
     gain.gain.setValueAtTime(0.001, t0)
-    gain.gain.exponentialRampToValueAtTime(1.3, t0 + 0.08)
-    gain.gain.setValueAtTime(1.3, t0 + ROAR_SECONDS - 0.5)
+    gain.gain.exponentialRampToValueAtTime(roar.level, t0 + 0.08)
+    gain.gain.setValueAtTime(roar.level, t0 + ROAR_SECONDS - 0.5)
     gain.gain.exponentialRampToValueAtTime(0.001, t0 + ROAR_SECONDS)
     source.connect(gain)
     gain.connect(out)
@@ -259,15 +270,14 @@ export function createSounds(enabledRef) {
   }
 
   const sounds = recipes(tone, noise)
-  const rumble = sounds.boss
-  sounds.boss = () => {
-    playRoar()
-    rumble()
-  }
-  const growl = sounds.evolve
-  sounds.evolve = () => {
-    playRoar()
-    growl()
+  // chefe entra rugindo; as notas sintetizadas só tocam se a gravação não carregou
+  for (const name of ['boss', 'evolve']) {
+    const fallback = sounds[name]
+    sounds[name] = () => {
+      if (!roar) return fallback()
+      playRoar()
+      noise(1.2, { type: 'lowpass', from: 90, to: 350, volume: 0.35 })
+    }
   }
 
   return {

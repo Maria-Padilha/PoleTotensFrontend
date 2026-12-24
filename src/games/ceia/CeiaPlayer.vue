@@ -171,7 +171,7 @@ const emit = defineEmits(['finished', 'restarted', 'back-to-start', 'busy', 'exi
 const { soundEnabled } = useGameTheme(props)
 const sounds = createSounds(soundEnabled)
 // volume da trilha em cada tela; fora dessas (totem parado no menu) ela não toca
-const MUSIC = { playing: 0.16, shop: 0.22, paused: 0.07, over: 0.1, ranking: 0.1 }
+const MUSIC = { playing: 0.04, shop: 0.06, paused: 0.02, over: 0.03, ranking: 0.03 }
 let heartWait = 0 // coração batendo quando a vida está no fim
 
 const rootRef = ref(null)
