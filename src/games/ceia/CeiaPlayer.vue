@@ -134,12 +134,12 @@ import { ref, shallowRef, computed, watch, onMounted, onUnmounted } from 'vue'
 import { rankName } from '@/utils/rankLabel'
 import api from '@/services/api'
 import { useGameTheme } from '@/composables/useGameTheme'
-import { useBeeps } from '../useBeeps'
 import { BALANCE, UPGRADES } from './config'
 import * as engine from './engine'
 import { createInput, rumble } from './input'
 import { loadAssets, assetUrl } from './assets'
 import { render, renderMenu } from './render'
+import { createSounds } from './sound'
 import PixelText from './PixelText.vue'
 import PadGlyph from './PadGlyph.vue'
 
@@ -165,7 +165,10 @@ const props = defineProps({
 const emit = defineEmits(['finished', 'restarted', 'back-to-start', 'busy'])
 
 const { soundEnabled } = useGameTheme(props)
-const { beep } = useBeeps(soundEnabled)
+const sounds = createSounds(soundEnabled)
+// volume da trilha em cada tela; fora dessas (totem parado no menu) ela não toca
+const MUSIC = { playing: 0.16, shop: 0.22, paused: 0.07, over: 0.1, ranking: 0.1 }
+let heartWait = 0 // coração batendo quando a vida está no fim
 
 const rootRef = ref(null)
 const canvasRef = ref(null)
@@ -206,7 +209,6 @@ let idleTime = 0
 let endDelay = 0
 let observer = null
 let alive = true
-const soundTimes = {}
 
 const rootStyle = computed(() => ({
   top: `${props.topInset}px`,
@@ -257,30 +259,6 @@ const rows = computed(() => {
   const me = all.find((row) => row.me)
   return me && me.position > limit ? [...top.slice(0, limit - 1), me] : top
 })
-
-function sound(name) {
-  // tiros e abates acontecem em rajada: limita pra não virar ruído
-  const gap = { shot: 0.12, kill: 0.08, star: 0.07 }[name] || 0
-  if (gap && clock - (soundTimes[name] || 0) < gap) return
-  soundTimes[name] = clock
-  const notes = (list, options = {}) => list.forEach((f, i) => beep(f, 0.14, { type: 'triangle', delay: i * 0.08, ...options }))
-  if (name === 'shot') beep(520, 0.05, { type: 'square', volume: 0.06 })
-  else if (name === 'kill') beep(240, 0.08, { type: 'square', volume: 0.12 })
-  else if (name === 'star') beep(1320, 0.07, { type: 'triangle', volume: 0.18 })
-  else if (name === 'hurt') beep(130, 0.22, { type: 'sawtooth', volume: 0.3 })
-  else if (name === 'dash') beep(420, 0.1, { type: 'sine', volume: 0.2 })
-  else if (name === 'boss') notes([196, 185, 175], { type: 'sawtooth' })
-  else if (name === 'evolve') notes([175, 233, 311, 415], { type: 'sawtooth' })
-  else if (name === 'bossDown') notes([523, 659, 784])
-  else if (name === 'bossAttack') beep(300, 0.12, { type: 'sawtooth', volume: 0.14 })
-  else if (name === 'cleared') notes([659, 784, 988])
-  else if (name === 'victory') notes([523, 659, 784, 1047, 1319])
-  else if (name === 'dead') notes([392, 330, 262, 196])
-  else if (name === 'buy') notes([880, 1175])
-  else if (name === 'deny') beep(160, 0.18, { type: 'square', volume: 0.2 })
-  else if (name === 'move') beep(700, 0.04, { volume: 0.12 })
-  else if (name === 'freeze' || name === 'revive' || name === 'sleigh') notes([988, 1319, 1568])
-}
 
 function setPhase(value) {
   phase.value = value
@@ -334,8 +312,8 @@ function startWave() {
   engine.startWave(run)
   endDelay = 0
   setPhase('playing')
-  beep(660, 0.1, { type: 'triangle' })
-  beep(990, 0.18, { type: 'triangle', delay: 0.1 })
+  heartWait = 0
+  sounds.play('wave')
 }
 
 function refreshCards(ids) {
@@ -360,6 +338,7 @@ function refreshCards(ids) {
 }
 
 function openShop() {
+  sounds.play('shop')
   cards.value = []
   refreshCards(engine.shopOffers(run))
   shopClock.value = BALANCE.shopSeconds
@@ -376,13 +355,13 @@ function choose(index) {
   const card = cards.value[index]
   if (!card || card.sold) return
   if (!engine.buy(run, card.id)) {
-    sound('deny')
+    sounds.play('deny')
     denied.value = card.id
     setTimeout(() => (denied.value = ''), 300)
     return
   }
   card.sold = true
-  sound('buy')
+  sounds.play('buy')
   refreshCards(cards.value.map((c) => c.id))
 }
 
@@ -403,11 +382,13 @@ function finish() {
 }
 
 function pause() {
+  sounds.play('pause')
   setPhase('paused')
 }
 
 function resume() {
   if (phase.value !== 'paused' || !connected.value) return
+  sounds.play('resume')
   setPhase('playing')
 }
 
@@ -465,7 +446,7 @@ function navigate(pad) {
   })
   if (best < 0) return
   focus.value = best
-  sound('move')
+  sounds.play('move')
 }
 
 function play(pad, dt) {
@@ -483,11 +464,25 @@ function play(pad, dt) {
   }
 
   for (const name of run.events) {
-    sound(name)
+    sounds.play(name)
     if (name === 'hurt') rumble(0.6, 160)
     if (name === 'bossDown' || name === 'dead') rumble(1, 350)
   }
   run.events.length = 0
+
+  // avisa quando um chefe começa a preparar o golpe
+  for (const enemy of run.enemies) {
+    if (!enemy.boss) continue
+    if (enemy.state === 'prepare' && !enemy.warned) sounds.play('warn')
+    enemy.warned = enemy.state === 'prepare'
+  }
+  if (run.status === 'fighting' && run.hero.hp <= run.hero.maxHp * 0.3) {
+    heartWait -= dt
+    if (heartWait <= 0) {
+      sounds.play('heartbeat')
+      heartWait = 0.9
+    }
+  }
 
   if (run.status !== 'fighting') {
     endDelay += dt
@@ -516,6 +511,8 @@ function tick(now) {
 
   const locked = phaseTime < LOCK_SECONDS
   const confirm = !locked && pad.pressed.confirm
+  // na loja quem responde é a própria compra
+  if (confirm && !['playing', 'shop'].includes(current)) sounds.play('select')
 
   if (current === 'error') {
     if (confirm) load()
@@ -532,7 +529,9 @@ function tick(now) {
   } else if (current === 'shop') {
     navigate(pad)
     shopLeft.value = Math.max(0, 1 - phaseTime / BALANCE.shopSeconds)
-    shopClock.value = Math.max(0, Math.ceil(BALANCE.shopSeconds - phaseTime))
+    const left = Math.max(0, Math.ceil(BALANCE.shopSeconds - phaseTime))
+    if (left !== shopClock.value && left > 0 && left <= 5) sounds.play('tick')
+    shopClock.value = left
     if (phaseTime >= BALANCE.shopSeconds) nextWave()
     else if (confirm) focus.value === cards.value.length ? nextWave() : choose(focus.value)
   } else if (current === 'over') {
@@ -553,6 +552,16 @@ function onVisibility() {
   if (document.hidden && phase.value === 'playing' && run?.status === 'fighting') pause()
 }
 
+function playMusic() {
+  sounds.music(MUSIC[phase.value] || 0)
+}
+watch(phase, playMusic)
+
+function unlockAudio() {
+  sounds.unlock()
+  playMusic()
+}
+
 // o totem não pode voltar sozinho enquanto alguém joga só pelo controle
 watch(phase, (value) => emit('busy', !['loading', 'error', 'menu'].includes(value)))
 
@@ -561,6 +570,9 @@ onMounted(() => {
   observer.observe(rootRef.value)
   resize()
   document.addEventListener('visibilitychange', onVisibility)
+  window.addEventListener('pointerdown', unlockAudio)
+  window.addEventListener('keydown', unlockAudio)
+  sounds.unlock()
   lastFrame = performance.now()
   rafId = requestAnimationFrame(tick)
   load()
@@ -571,6 +583,9 @@ onUnmounted(() => {
   cancelAnimationFrame(rafId)
   observer?.disconnect()
   document.removeEventListener('visibilitychange', onVisibility)
+  window.removeEventListener('pointerdown', unlockAudio)
+  window.removeEventListener('keydown', unlockAudio)
+  sounds.close()
 })
 </script>
 

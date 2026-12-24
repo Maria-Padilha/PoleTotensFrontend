@@ -156,6 +156,7 @@ function spawnMinions(run, dt) {
     run.enemies.push(makeEnemy(run, ENEMIES[kind], point))
   }
   run.spawned += group
+  run.events.push(`spawn_${kind}`)
   // distribui o que falta pelo tempo que resta, sempre terminando dentro da onda
   const remaining = run.total - run.spawned
   const timeLeft = Math.max(1, run.waveSeconds - 1 - run.time)
@@ -307,6 +308,7 @@ function damageEnemy(run, enemy, damage, quiet = false) {
   }
   enemy.hurt = 0.12
   if (enemy.hp > 0) {
+    if (!quiet) run.events.push('hit')
     // o chefão final evolui na metade da vida
     if (enemy.boss && enemy.spec.final && !enemy.evolved && enemy.hp <= enemy.maxHp / 2) {
       enemy.evolved = true
@@ -340,6 +342,7 @@ function damageEnemy(run, enemy, damage, quiet = false) {
     run.drops.push(drop)
   }
   if (enemy.spec.shards) {
+    run.events.push('shatter')
     for (let i = 0; i < enemy.spec.shards; i++) {
       const a = (i / enemy.spec.shards) * TAU + run.random()
       addHazard(run, 'caco_enfeite', enemy, a, 210, enemy.damage * 0.6, 1.1, 34)
@@ -541,6 +544,7 @@ function explode(run, point, direct, power, damage) {
   const radius = [0, 60, 80, 100][power]
   const share = [0, 0.4, 0.55, 0.7][power]
   addEffect(run, 'explosao', point.x, point.y, radius * 2, 0.3)
+  run.events.push('boom')
   for (const other of run.enemies) {
     if (other === direct || other.dead) continue
     if (dist(point, other) <= radius + other.radius) damageEnemy(run, other, damage * share)
