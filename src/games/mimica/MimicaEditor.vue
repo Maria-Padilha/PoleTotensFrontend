@@ -64,6 +64,10 @@
     <div class="field">
       <label for="mimica_challenges">Desafios das casas especiais (um por linha)</label>
       <textarea id="mimica_challenges" v-model="challengesText" rows="4" placeholder="Todos fazem a dança do Papai Noel por 10 segundos!" />
+      <div class="mt-2 flex flex-wrap gap-2">
+        <button type="button" class="btn-outline !px-3 !py-1.5 text-xs" @click="challengesText = DEFAULT_CHALLENGES.join('\n')">Lista padrão</button>
+        <button type="button" class="btn-ghost !px-3 !py-1.5 text-xs" @click="challengesText = ''">Limpar</button>
+      </div>
       <p class="mt-1 text-xs text-ink-muted">
         Quem cai numa casa de desafio sorteia um deles e todos participam; cumprindo, avança 2 casas. Vazio usa
         {{ DEFAULT_CHALLENGES.length }} desafios padrão. Também há a casa "Troca de lugar", que troca com quem está na frente.
@@ -111,10 +115,10 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { X, Plus, Trash2 } from '@lucide/vue'
 import ImageUploadField from '@/components/ImageUploadField.vue'
-import { NATAL_WORDS, DEFAULT_WORDS, DEFAULT_CHALLENGES, DIFFICULTIES, CATEGORIES, normalizeWord } from './words'
+import { NATAL_WORDS, DEFAULT_WORDS, DEFAULT_CHALLENGES, DIFFICULTIES, CATEGORIES } from './words'
 
 const props = defineProps({
   modelValue: { type: Object, default: () => ({}) },
@@ -131,12 +135,26 @@ const turnSeconds = computed({
   set: (v) => update({ turn_seconds: v }),
 })
 
-const challengesText = computed({
-  get: () => (value.value.challenges || []).join('\n'),
-  set: (text) => update({ challenges: text.split('\n').map((c) => c.trim()).filter(Boolean) }),
-})
+// texto digitado fica num estado local (não é reescrito a cada tecla: senão some o espaço e o Enter no fim);
+// só a lista já limpa vai pra config
+const parseLines = (text) => text.split('\n').map((c) => c.trim()).filter(Boolean)
+const challengesText = ref((value.value.challenges || []).join('\n'))
+watch(challengesText, (text) => update({ challenges: parseLines(text) }))
+watch(
+  () => value.value.challenges,
+  (list) => {
+    if (JSON.stringify(list || []) !== JSON.stringify(parseLines(challengesText.value))) challengesText.value = (list || []).join('\n')
+  }
+)
 
-const words = computed(() => (value.value.words || []).map((entry) => normalizeWord(entry)))
+// sem trim aqui: o campo de texto mostra exatamente o que a pessoa digitou (o jogo limpa na hora de usar)
+const words = computed(() =>
+  (value.value.words || []).map((entry) =>
+    typeof entry === 'string'
+      ? { word: entry, category: '', difficulty: 1 }
+      : { word: entry.word ?? '', category: entry.category ?? '', difficulty: [1, 2, 3].includes(Number(entry.difficulty)) ? Number(entry.difficulty) : 1 }
+  )
+)
 const allCategories = computed(() => [...new Set([...CATEGORIES, ...words.value.map((w) => w.category).filter(Boolean)])])
 
 function setWords(list) {
