@@ -95,8 +95,9 @@ export const gameRegistry = {
     defaultConfig: () => ({ mimica: { turn_seconds: 60, words: [] } }),
     // o QR da palavra secreta é gerado pelo backend (precisa do token)
     wantsPublicToken: true,
-    // jogo de equipes: não entra no ranking nem pede "Ver ranking"
+    // jogo de equipes: não entra no ranking, não pede "Ver ranking" nem o nome de quem joga
     ownsRanking: true,
+    skipsPlayerName: true,
   },
   'roleta-de-brindes': {
     player: RoletaPlayer,

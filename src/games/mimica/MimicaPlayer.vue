@@ -1,6 +1,6 @@
 <template>
   <div class="game-typo relative min-h-screen overflow-hidden" :style="containerStyle">
-    <!-- tela inicial -->
+    <!-- 1. tela inicial -->
     <div
       v-if="phase === 'start'"
       class="relative z-10 flex min-h-screen flex-col items-center justify-center px-6 text-center"
@@ -13,18 +13,12 @@
         class="mb-6 max-h-28 max-w-[55%] object-contain sm:mb-10 sm:max-h-48"
       />
       <div
-        v-if="!config.logo_url && startIconComponent"
+        v-else
         class="mb-10 flex h-36 w-36 items-center justify-center rounded-full shadow-lg sm:h-48 sm:w-48"
         :class="isDarkTheme ? 'border border-white/10 bg-primary-900/70' : 'bg-white/90'"
       >
-        <component :is="startIconComponent" :size="100" :style="{ color: iconColor }" />
-      </div>
-      <div
-        v-else-if="!config.logo_url"
-        class="mb-10 flex h-36 w-36 items-center justify-center rounded-full shadow-lg sm:h-48 sm:w-48"
-        :class="isDarkTheme ? 'border border-white/10 bg-primary-900/70' : 'bg-white/90'"
-      >
-        <Drama :size="100" :style="{ color: iconColor }" />
+        <component :is="startIconComponent" v-if="startIconComponent" :size="100" :style="{ color: iconColor }" />
+        <Drama v-else :size="100" :style="{ color: iconColor }" />
       </div>
 
       <h1 class="font-elegant text-5xl font-light leading-[1.05] tracking-tight sm:text-9xl" :style="hudTextStyle">
@@ -54,21 +48,23 @@
       </p>
     </div>
 
-    <!-- montar as equipes -->
+    <!-- 2. montar as equipes -->
     <div
       v-else-if="phase === 'setup'"
-      class="relative z-10 flex min-h-screen flex-col items-center justify-center px-6 py-10 text-center"
+      class="relative z-10 flex min-h-screen flex-col items-center px-5 py-10 text-center sm:px-10"
       :style="phasePadding"
     >
-      <h2 class="font-elegant text-4xl font-bold sm:text-7xl" :style="hudTextStyle">Quem vai jogar?</h2>
-      <p class="mt-3 text-lg sm:text-2xl" :style="hudSubTextStyle">Duplas ou equipes: escolham quantos times e os nomes.</p>
+      <div class="h-6 shrink-0 sm:h-10" />
+      <h2 class="font-elegant text-4xl font-bold sm:text-7xl" :style="hudTextStyle">Monte as equipes</h2>
+      <p class="mt-2 text-base sm:text-2xl" :style="hudSubTextStyle">Dupla ou time: escolha o boneco e, se quiser, escreva quem joga.</p>
 
-      <div class="mt-8 flex gap-3">
+      <div class="mt-6 flex items-center gap-3">
+        <span class="text-lg font-bold sm:text-2xl" :style="hudSubTextStyle">Equipes</span>
         <button
           v-for="n in [2, 3, 4]"
           :key="n"
           type="button"
-          class="h-16 w-16 rounded-2xl border-2 text-3xl font-extrabold transition-transform active:scale-95 sm:h-20 sm:w-20 sm:text-4xl"
+          class="h-14 w-14 rounded-2xl border-2 text-2xl font-extrabold transition-transform active:scale-95 sm:h-16 sm:w-16 sm:text-3xl"
           :style="teamCount === n ? { ...buttonStyle, color: '#fff' } : outlineButtonStyle"
           @click="teamCount = n"
         >
@@ -76,22 +72,45 @@
         </button>
       </div>
 
-      <div class="mt-8 flex w-full max-w-xl flex-col gap-3">
+      <div class="mt-6 flex w-full max-w-2xl flex-col gap-4">
         <div
           v-for="(team, i) in teamDrafts.slice(0, teamCount)"
           :key="i"
-          class="flex items-center gap-3 rounded-2xl p-3 shadow-lg"
+          class="rounded-3xl border-2 p-4 text-left shadow-lg sm:p-5"
           :class="cardSurfaceClass"
+          :style="{ borderColor: TEAM_COLORS[i] }"
         >
-          <span class="h-10 w-10 shrink-0 rounded-full shadow-inner sm:h-12 sm:w-12" :style="{ backgroundColor: TEAM_COLORS[i] }" />
+          <div class="flex items-center gap-3">
+            <MimicaAvatar :avatar="avatarOptions[team.avatar]" :color="TEAM_COLORS[i]" :size="56" />
+            <input
+              v-model="team.name"
+              type="text"
+              maxlength="24"
+              class="min-w-0 flex-1 rounded-xl border-0 bg-transparent text-2xl font-extrabold outline-none sm:text-4xl"
+              :class="cardTextClass"
+              :placeholder="DEFAULT_TEAM_NAMES[i]"
+            />
+          </div>
           <input
-            v-model="team.name"
+            v-model="team.members"
             type="text"
-            maxlength="24"
-            class="min-w-0 flex-1 rounded-xl border-0 bg-transparent text-xl font-bold outline-none sm:text-3xl"
+            maxlength="60"
+            class="mt-3 w-full rounded-xl border border-black/10 bg-black/5 px-4 py-3 text-base outline-none sm:text-xl"
             :class="cardTextClass"
-            :placeholder="DEFAULT_TEAM_NAMES[i]"
+            placeholder="Participantes (opcional) — ex: Ana e Bia"
           />
+          <div class="mt-3 flex gap-2 overflow-x-auto pb-1">
+            <button
+              v-for="(opt, oi) in avatarOptions"
+              :key="oi"
+              type="button"
+              class="shrink-0 rounded-full p-0.5 transition-transform active:scale-90"
+              :style="{ boxShadow: team.avatar === oi ? `0 0 0 3px ${TEAM_COLORS[i]}` : 'none', opacity: team.avatar === oi ? 1 : 0.7 }"
+              @click="team.avatar = oi"
+            >
+              <MimicaAvatar :avatar="opt" :color="TEAM_COLORS[i]" :size="44" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -105,180 +124,223 @@
       <button class="mt-4 text-lg font-bold opacity-70 sm:text-xl" :style="hudSubTextStyle" @click="phase = 'start'">← Voltar</button>
     </div>
 
-    <!-- partida: placar + tabuleiro + etapa da vez -->
+    <!-- 3. ver a palavra (segurar ou QR) -->
     <div
-      v-else
-      class="relative z-10 flex min-h-screen flex-col items-center px-4 py-5 sm:px-12 sm:py-8"
+      v-else-if="phase === 'reveal'"
+      class="relative z-10 flex min-h-screen flex-col items-center justify-center px-5 py-10 text-center"
       :style="phasePadding"
     >
-      <!-- equipes -->
-      <div class="flex w-full max-w-3xl flex-wrap justify-center gap-2 sm:gap-3">
+      <MimicaAvatar :avatar="avatarOptions[currentTeam.avatar]" :color="currentTeam.color" :size="96" />
+      <p class="font-elegant mt-3 text-4xl font-bold sm:text-6xl" :style="{ color: currentTeam.color }">{{ currentTeam.name }}</p>
+      <p v-if="currentTeam.members" class="mt-1 text-lg font-semibold sm:text-2xl" :style="hudSubTextStyle">{{ currentTeam.members }}</p>
+      <p class="mt-4 max-w-md text-xl font-bold sm:text-3xl" :style="hudTextStyle">
+        Escolham quem faz a mímica. Só essa pessoa pode ver a palavra!
+      </p>
+
+      <div v-if="!qrUrl" class="mt-7 flex w-full max-w-md flex-col items-center gap-3">
+        <div
+          class="flex min-h-[6.5rem] w-full items-center justify-center rounded-3xl px-4 py-4 text-4xl font-extrabold shadow-xl sm:min-h-[9rem] sm:text-6xl"
+          :class="[cardSurfaceClass, cardTextClass]"
+        >
+          <span v-if="holding">{{ word }}</span>
+          <span v-else class="tracking-[0.4em] opacity-25">••••••</span>
+        </div>
+        <button
+          type="button"
+          class="inline-flex w-full select-none items-center justify-center gap-3 rounded-2xl border px-8 py-5 text-xl font-bold text-white shadow-lg sm:py-7 sm:text-3xl"
+          :style="{ ...buttonStyle, touchAction: 'none', WebkitUserSelect: 'none' }"
+          @pointerdown.prevent="holding = true; seen = true"
+          @pointerup="holding = false"
+          @pointerleave="holding = false"
+          @pointercancel="holding = false"
+          @contextmenu.prevent
+        >
+          <MdiIcon :path="mdiEye" :size="30" /> Segure para ver a palavra
+        </button>
+        <button
+          v-if="publicToken"
+          type="button"
+          class="inline-flex w-full items-center justify-center gap-3 rounded-2xl border-2 px-8 py-4 text-lg font-bold sm:text-2xl"
+          :style="outlineButtonStyle"
+          :disabled="qrLoading"
+          @click="openQr"
+        >
+          <MdiIcon :path="mdiCellphone" :size="26" /> {{ qrLoading ? 'Gerando…' : 'Ver no celular (QR)' }}
+        </button>
+      </div>
+
+      <div v-else class="mt-6 flex flex-col items-center gap-3">
+        <img :src="qrUrl" alt="QR" class="h-56 w-56 rounded-3xl bg-white p-3 shadow-xl sm:h-80 sm:w-80" />
+        <p class="max-w-sm text-base font-semibold sm:text-xl" :style="hudSubTextStyle">O mímico escaneia com o celular e vê a palavra. Ninguém mais!</p>
+      </div>
+
+      <button
+        v-if="seen || qrUrl"
+        type="button"
+        class="mt-6 w-full max-w-md rounded-2xl border px-8 py-5 text-2xl font-extrabold text-white shadow-xl transition-transform active:scale-95 sm:py-7 sm:text-4xl"
+        :style="buttonStyle"
+        @click="startActing"
+      >
+        Começar a mímica!
+      </button>
+    </div>
+
+    <!-- 4. contagem regressiva -->
+    <div
+      v-else-if="phase === 'acting'"
+      class="mm-acting relative z-10 flex min-h-screen flex-col items-center justify-center px-5 py-10 text-center"
+      :class="timeLeft <= 10 ? 'mm-urgent' : ''"
+      :style="phasePadding"
+    >
+      <div class="flex items-center gap-3">
+        <MimicaAvatar :avatar="avatarOptions[currentTeam.avatar]" :color="currentTeam.color" :size="52" />
+        <p class="text-2xl font-extrabold uppercase tracking-widest sm:text-4xl" :style="{ color: currentTeam.color }">{{ currentTeam.name }}</p>
+      </div>
+
+      <div class="relative mt-6 flex h-72 w-72 items-center justify-center sm:h-[28rem] sm:w-[28rem]">
+        <span class="mm-pulse absolute inset-0 rounded-full" :style="{ backgroundColor: ringColor }" />
+        <svg viewBox="0 0 100 100" class="absolute inset-0 h-full w-full -rotate-90">
+          <circle cx="50" cy="50" r="44" fill="none" :stroke="isDarkTheme ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.1)'" stroke-width="7" />
+          <circle
+            cx="50" cy="50" r="44" fill="none" :stroke="ringColor" stroke-width="7" stroke-linecap="round"
+            :stroke-dasharray="CIRC" :stroke-dashoffset="CIRC * (1 - timeLeft / turnSeconds)"
+          />
+        </svg>
+        <div class="relative flex h-[78%] w-[78%] flex-col items-center justify-center rounded-full shadow-2xl" :class="cardSurfaceClass">
+          <span class="font-elegant text-8xl font-bold leading-none tabular-nums sm:text-[10rem]" :style="{ color: ringColor }">{{ Math.ceil(timeLeft) }}</span>
+          <span class="mt-1 text-sm font-bold uppercase tracking-[0.3em] opacity-50 sm:text-xl" :class="cardTextClass">segundos</span>
+        </div>
+      </div>
+
+      <p class="mt-6 text-lg font-semibold sm:text-2xl" :style="hudSubTextStyle">Mímico: nada de falar! Equipe: chutem a palavra!</p>
+      <div class="mt-6 grid w-full max-w-md grid-cols-2 gap-3">
+        <button type="button" class="inline-flex items-center justify-center gap-2 rounded-2xl bg-green-600 px-4 py-5 text-xl font-extrabold text-white shadow-lg active:scale-95 sm:py-7 sm:text-3xl" @click="endRound(true)">
+          <MdiIcon :path="mdiCheck" :size="30" /> Acertaram!
+        </button>
+        <button type="button" class="rounded-2xl border-2 px-4 py-5 text-xl font-bold active:scale-95 sm:py-7 sm:text-3xl" :style="outlineButtonStyle" @click="endRound(false)">
+          Não deu
+        </button>
+      </div>
+    </div>
+
+    <!-- 6. vitória -->
+    <div
+      v-else-if="phase === 'win'"
+      class="relative z-10 flex min-h-screen flex-col items-center justify-center px-6 text-center"
+      :style="phasePadding"
+    >
+      <MdiIcon :path="mdiTrophy" :size="120" color="#f4b400" class="mm-bounce" />
+      <div class="mm-bounce mt-4"><MimicaAvatar :avatar="avatarOptions[currentTeam.avatar]" :color="currentTeam.color" :size="120" /></div>
+      <p class="font-elegant mt-4 text-5xl font-bold sm:text-8xl" :style="{ color: currentTeam.color }">{{ currentTeam.name }}</p>
+      <p v-if="currentTeam.members" class="mt-1 text-xl font-semibold sm:text-3xl" :style="hudSubTextStyle">{{ currentTeam.members }}</p>
+      <p class="font-elegant mt-2 text-3xl font-bold sm:text-6xl" :style="hudTextStyle">venceu a partida!</p>
+      <div class="mt-10 flex w-full max-w-md flex-col gap-3">
+        <button class="inline-flex items-center justify-center gap-3 rounded-2xl border px-8 py-5 text-2xl font-extrabold text-white shadow-xl active:scale-95 sm:text-4xl" :style="buttonStyle" @click="startMatch">
+          <MdiIcon :path="mdiReload" :size="30" /> Jogar de novo
+        </button>
+        <button class="inline-flex items-center justify-center gap-3 rounded-2xl border-2 px-8 py-5 text-xl font-extrabold active:scale-95 sm:text-3xl" :style="outlineButtonStyle" @click="backToStart">
+          <MdiIcon :path="mdiHome" :size="28" /> Voltar ao início
+        </button>
+      </div>
+    </div>
+
+    <!-- 5. tabuleiro (resultado da rodada, dado e avanço) -->
+    <div
+      v-else
+      class="relative z-10 flex min-h-screen flex-col items-center px-4 py-6 sm:px-10 sm:py-8"
+      :style="phasePadding"
+    >
+      <div class="flex w-full max-w-xl flex-wrap justify-center gap-2">
         <div
           v-for="(team, i) in teams"
           :key="i"
-          class="flex items-center gap-2 rounded-full border-2 px-3 py-1.5 text-sm font-bold backdrop-blur sm:px-5 sm:py-2.5 sm:text-xl"
+          class="flex items-center gap-2 rounded-full border-2 py-1 pl-1 pr-3 text-sm font-bold backdrop-blur sm:text-lg"
           :class="[cardSurfaceClass, cardTextClass]"
           :style="{ borderColor: i === current ? team.color : 'transparent', boxShadow: i === current ? `0 0 0 3px ${team.color}55` : '' }"
         >
-          <span class="h-4 w-4 rounded-full sm:h-6 sm:w-6" :style="{ backgroundColor: team.color }" />
-          <span class="max-w-[8rem] truncate">{{ team.name }}</span>
+          <MimicaAvatar :avatar="avatarOptions[team.avatar]" :color="team.color" :size="30" />
+          <span class="max-w-[7rem] truncate">{{ team.name }}</span>
           <span class="tabular-nums opacity-60">{{ team.pos }}/{{ GOAL }}</span>
         </div>
       </div>
 
-      <!-- tabuleiro -->
-      <div class="mt-4 grid w-full max-w-xl grid-cols-5 gap-1.5 sm:mt-6 sm:gap-2.5">
-        <div
-          v-for="cell in boardCells"
-          :key="cell"
-          class="relative flex aspect-square flex-col items-center justify-center rounded-xl border-2 text-center shadow-sm sm:rounded-2xl"
-          :class="cardSurfaceClass"
-          :style="cellStyle(cell)"
-        >
-          <span class="text-[0.65rem] font-bold opacity-50 sm:text-sm" :class="cardTextClass">{{ cell }}</span>
-          <span class="text-lg leading-none sm:text-3xl">{{ cell === GOAL ? '🏆' : SPECIALS[cell]?.icon || '' }}</span>
-          <span class="absolute inset-x-0 bottom-0.5 flex flex-wrap items-center justify-center gap-0.5">
-            <i
-              v-for="(team, ti) in teams.filter((t) => t.pos === cell)"
-              :key="ti"
-              class="block h-4 w-4 rounded-full border-2 border-white shadow sm:h-5 sm:w-5"
-              :style="{ backgroundColor: team.color }"
+      <div class="mt-4 text-center">
+        <p class="font-elegant text-3xl font-bold sm:text-5xl" :style="{ color: roundOk ? '#16a34a' : '#ef4444' }">
+          {{ roundOk ? 'Acertaram!' : timedOut ? 'Tempo esgotado!' : 'Não foi dessa vez' }}
+        </p>
+        <p class="mt-1 text-lg sm:text-2xl" :style="hudSubTextStyle">A palavra era: <b :style="hudTextStyle">{{ word }}</b></p>
+      </div>
+
+      <!-- trilha -->
+      <div class="relative mt-4 w-full max-w-xl overflow-hidden rounded-[2rem] border-2 shadow-xl" :class="boardSurfaceClass" style="aspect-ratio: 100 / 108">
+        <svg viewBox="0 0 100 108" class="absolute inset-0 h-full w-full">
+          <polyline :points="trackPoints" fill="none" stroke="rgba(0,0,0,0.08)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+          <polyline :points="trackPoints" fill="none" :stroke="isDarkTheme ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.95)'" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+          <polyline :points="trackPoints" fill="none" stroke="rgba(0,0,0,0.12)" stroke-width="0.5" stroke-dasharray="1.5 2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+          <g v-for="node in nodes" :key="node.n">
+            <circle
+              :cx="node.x" :cy="node.y" :r="node.n === GOAL ? 8.4 : 6.6"
+              :fill="nodeFill(node.n)" stroke="#fff" stroke-width="1.2"
             />
-          </span>
+            <path
+              v-if="nodeIcon(node.n)"
+              :d="nodeIcon(node.n)"
+              :transform="`translate(${node.x - 4.2} ${node.y - 4.2}) scale(${8.4 / 24})`"
+              fill="#fff"
+            />
+            <text v-else :x="node.x" :y="node.y + 2.2" text-anchor="middle" font-size="6" font-weight="800" :fill="isDarkTheme ? '#fff' : '#475569'">{{ node.n }}</text>
+            <text v-if="nodeIcon(node.n)" :x="node.x" :y="node.y + 11" text-anchor="middle" font-size="3.6" font-weight="800" :fill="isDarkTheme ? 'rgba(255,255,255,0.7)' : 'rgba(71,85,105,0.8)'">{{ node.n }}</text>
+          </g>
+          <!-- largada -->
+          <circle :cx="START.x" :cy="START.y" r="7" fill="#334155" stroke="#fff" stroke-width="1.2" />
+          <path :d="mdiFlagCheckered" :transform="`translate(${START.x - 4.2} ${START.y - 4.2}) scale(${8.4 / 24})`" fill="#fff" />
+          <text :x="START.x + 10" :y="START.y + 2" font-size="4.4" font-weight="800" :fill="isDarkTheme ? '#fff' : '#334155'">Largada</text>
+        </svg>
+
+        <!-- peças -->
+        <div
+          v-for="(team, i) in teams"
+          :key="`p${i}`"
+          class="mm-pawn absolute"
+          :class="i === current ? 'mm-pawn-active' : ''"
+          :style="pawnStyle(team, i)"
+        >
+          <MimicaAvatar :avatar="avatarOptions[team.avatar]" :color="team.color" :size="pawnSize" />
         </div>
       </div>
 
-      <!-- etapa da vez -->
-      <div class="mt-5 flex w-full max-w-xl flex-1 flex-col items-center justify-center text-center sm:mt-8">
-        <!-- passar o aparelho / ver palavra -->
-        <template v-if="phase === 'reveal'">
-          <p class="font-elegant text-3xl font-bold sm:text-5xl" :style="{ color: currentTeam.color }">{{ currentTeam.name }}</p>
-          <p class="mt-2 text-lg font-semibold sm:text-2xl" :style="hudTextStyle">Escolham quem faz a mímica. Só essa pessoa pode ver a palavra!</p>
-
-          <div v-if="!qrUrl" class="mt-6 flex w-full flex-col items-center gap-3">
-            <div
-              class="flex min-h-[5.5rem] w-full items-center justify-center rounded-2xl px-4 py-4 text-3xl font-extrabold shadow-lg sm:min-h-[8rem] sm:text-5xl"
-              :class="[cardSurfaceClass, cardTextClass]"
-            >
-              <span v-if="holding">{{ word }}</span>
-              <span v-else class="tracking-[0.4em] opacity-30">••••••</span>
-            </div>
-            <button
-              type="button"
-              class="w-full select-none rounded-2xl border px-8 py-5 text-xl font-bold text-white shadow-lg sm:py-7 sm:text-3xl"
-              :style="{ ...buttonStyle, touchAction: 'none', WebkitUserSelect: 'none' }"
-              @pointerdown.prevent="holding = true; seen = true"
-              @pointerup="holding = false"
-              @pointerleave="holding = false"
-              @pointercancel="holding = false"
-              @contextmenu.prevent
-            >
-              <Eye :size="26" class="mr-2 inline" /> Segure para ver a palavra
-            </button>
-            <button
-              v-if="publicToken"
-              type="button"
-              class="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-8 py-4 text-lg font-bold sm:text-2xl"
-              :style="outlineButtonStyle"
-              :disabled="qrLoading"
-              @click="openQr"
-            >
-              <Smartphone :size="24" /> {{ qrLoading ? 'Gerando…' : 'Ver no celular (QR)' }}
-            </button>
+      <!-- dado e controles -->
+      <div class="mt-4 flex w-full max-w-xl flex-col items-center gap-3">
+        <template v-if="roundOk">
+          <div
+            v-if="die"
+            class="flex h-20 w-20 items-center justify-center rounded-2xl bg-white shadow-xl sm:h-28 sm:w-28"
+            :class="phase === 'rolling' ? 'mm-roll' : ''"
+          >
+            <MdiIcon :path="DICE[die]" :size="64" color="#1f2937" />
           </div>
-
-          <div v-else class="mt-5 flex flex-col items-center gap-3">
-            <img :src="qrUrl" alt="QR" class="h-52 w-52 rounded-2xl bg-white p-2 shadow-lg sm:h-72 sm:w-72" />
-            <p class="text-base font-semibold sm:text-xl" :style="hudSubTextStyle">O mímico escaneia com o celular e vê a palavra. Ninguém mais!</p>
-          </div>
-
           <button
-            v-if="seen || qrUrl"
+            v-if="phase === 'roundEnd'"
             type="button"
-            class="mt-5 w-full rounded-2xl border px-8 py-5 text-2xl font-extrabold text-white shadow-xl transition-transform active:scale-95 sm:py-7 sm:text-4xl"
+            class="inline-flex w-full items-center justify-center gap-3 rounded-2xl border px-10 py-5 text-2xl font-extrabold text-white shadow-xl active:scale-95 sm:text-4xl"
             :style="buttonStyle"
-            @click="startActing"
+            @click="rollDice"
           >
-            Começar a mímica!
+            <MdiIcon :path="mdiDiceMultiple" :size="32" /> Rolar o dado
           </button>
+          <p v-if="moveMessage" class="text-center text-xl font-extrabold sm:text-3xl" :style="hudTextStyle">{{ moveMessage }}</p>
         </template>
 
-        <!-- mímica rolando -->
-        <template v-else-if="phase === 'acting'">
-          <p class="text-lg font-bold uppercase tracking-widest sm:text-2xl" :style="{ color: currentTeam.color }">{{ currentTeam.name }}</p>
-          <p
-            class="font-elegant mb-3 mt-1 text-8xl font-bold leading-none tabular-nums sm:text-[10rem]"
-            :style="{ color: timeLeft <= 10 ? '#ef4444' : accentColor }"
-          >
-            {{ Math.ceil(timeLeft) }}
-          </p>
-          <p class="text-lg font-semibold sm:text-2xl" :style="hudSubTextStyle">Mímico: nada de falar! Equipe: chutem a palavra!</p>
-          <div class="mt-6 grid w-full grid-cols-2 gap-3">
-            <button type="button" class="rounded-2xl bg-green-600 px-4 py-5 text-xl font-extrabold text-white shadow-lg active:scale-95 sm:py-7 sm:text-3xl" @click="endRound(true)">
-              <Check :size="28" class="mr-1 inline" /> Acertaram!
-            </button>
-            <button type="button" class="rounded-2xl border-2 px-4 py-5 text-xl font-bold active:scale-95 sm:py-7 sm:text-3xl" :style="outlineButtonStyle" @click="endRound(false)">
-              Não deu
-            </button>
-          </div>
-        </template>
-
-        <!-- resultado da rodada + dado -->
-        <template v-else-if="phase === 'roundEnd' || phase === 'rolling' || phase === 'moved'">
-          <p class="font-elegant text-3xl font-bold sm:text-5xl" :style="{ color: roundOk ? '#16a34a' : '#ef4444' }">
-            {{ roundOk ? 'Acertaram! 🎉' : timedOut ? 'Tempo esgotado ⏰' : 'Não foi dessa vez' }}
-          </p>
-          <p class="mt-1 text-lg sm:text-2xl" :style="hudSubTextStyle">A palavra era: <b :style="hudTextStyle">{{ word }}</b></p>
-
-          <div v-if="roundOk" class="mt-5 flex flex-col items-center gap-3">
-            <div
-              class="grid h-24 w-24 grid-cols-3 grid-rows-3 gap-1.5 rounded-2xl bg-white p-3 shadow-xl sm:h-36 sm:w-36"
-              :class="phase === 'rolling' ? 'mm-roll' : ''"
-            >
-              <span
-                v-for="n in 9"
-                :key="n"
-                class="m-auto h-4 w-4 rounded-full sm:h-6 sm:w-6"
-                :style="{ backgroundColor: PIPS[die || 1].includes(n) ? '#1f2937' : 'transparent' }"
-              />
-            </div>
-            <button
-              v-if="phase === 'roundEnd'"
-              type="button"
-              class="rounded-2xl border px-10 py-5 text-2xl font-extrabold text-white shadow-xl active:scale-95 sm:text-4xl"
-              :style="buttonStyle"
-              @click="rollDice"
-            >
-              🎲 Rolar o dado
-            </button>
-            <p v-if="moveMessage" class="text-xl font-bold sm:text-3xl" :style="hudTextStyle">{{ moveMessage }}</p>
-          </div>
-
-          <button
-            v-if="(!roundOk && phase === 'roundEnd') || phase === 'moved'"
-            type="button"
-            class="mt-6 rounded-2xl border px-10 py-5 text-2xl font-extrabold text-white shadow-xl active:scale-95 sm:text-4xl"
-            :style="buttonStyle"
-            @click="nextTurn"
-          >
-            {{ playAgain ? 'Jogar de novo!' : 'Próxima equipe →' }}
-          </button>
-        </template>
-
-        <!-- vitória -->
-        <template v-else-if="phase === 'win'">
-          <p class="text-7xl sm:text-9xl">🏆</p>
-          <p class="font-elegant mt-2 text-4xl font-bold sm:text-7xl" :style="{ color: currentTeam.color }">{{ currentTeam.name }}</p>
-          <p class="font-elegant mt-1 text-3xl font-bold sm:text-5xl" :style="hudTextStyle">venceu a partida!</p>
-          <div class="mt-8 flex w-full flex-col gap-3">
-            <button class="rounded-2xl border px-8 py-5 text-2xl font-extrabold text-white shadow-xl active:scale-95 sm:text-4xl" :style="buttonStyle" @click="startMatch">
-              <RotateCcw :size="26" class="mr-2 inline" /> Jogar de novo
-            </button>
-            <button class="rounded-2xl border-2 px-8 py-5 text-xl font-extrabold active:scale-95 sm:text-3xl" :style="outlineButtonStyle" @click="backToStart">
-              <Home :size="26" class="mr-2 inline" /> Voltar ao início
-            </button>
-          </div>
-        </template>
+        <button
+          v-if="(!roundOk && phase === 'roundEnd') || phase === 'moved'"
+          type="button"
+          class="inline-flex w-full items-center justify-center gap-3 rounded-2xl border px-10 py-5 text-2xl font-extrabold text-white shadow-xl active:scale-95 sm:text-4xl"
+          :style="buttonStyle"
+          @click="nextTurn"
+        >
+          {{ playAgain ? 'Jogar de novo!' : 'Próxima equipe' }} <MdiIcon :path="mdiArrowRight" :size="30" />
+        </button>
       </div>
     </div>
   </div>
@@ -286,7 +348,14 @@
 
 <script setup>
 import { ref, computed, watch, onUnmounted } from 'vue'
-import { Drama, Eye, Smartphone, Check, Home, RotateCcw, MousePointerClick } from '@lucide/vue'
+import { Drama, MousePointerClick } from '@lucide/vue'
+import {
+  mdiGift, mdiSnowflake, mdiPineTree, mdiWeatherSnowyHeavy, mdiBell, mdiTrophy, mdiFlagCheckered, mdiSnowman, mdiAccount,
+  mdiStar, mdiPartyPopper, mdiEmoticonHappy, mdiAccountGroup, mdiCheck, mdiEye, mdiCellphone, mdiDiceMultiple, mdiHome,
+  mdiReload, mdiArrowRight, mdiDice1, mdiDice2, mdiDice3, mdiDice4, mdiDice5, mdiDice6,
+} from '@mdi/js'
+import MdiIcon from '@/components/MdiIcon.vue'
+import MimicaAvatar from './MimicaAvatar.vue'
 import QRCode from 'qrcode'
 import HighlightedText from '@/components/HighlightedText.vue'
 import api from '@/services/api'
@@ -332,20 +401,15 @@ const TEAM_COLORS = ['#e63946', '#2fa866', '#3a7bd5', '#f4b400']
 const DEFAULT_TEAM_NAMES = ['Equipe Vermelha', 'Equipe Verde', 'Equipe Azul', 'Equipe Dourada']
 // casas especiais da trilha (aplicadas uma vez ao parar nelas)
 const SPECIALS = {
-  4: { icon: '🎁', move: 2, text: '🎁 Presente! Avance 2 casas' },
-  7: { icon: '❄️', move: -2, text: '❄️ Escorregou no gelo! Volte 2 casas' },
-  10: { icon: '🎄', again: true, text: '🎄 Magia de Natal! Jogue de novo' },
-  13: { icon: '🌨️', move: -3, text: '🌨️ Tempestade! Volte 3 casas' },
-  16: { icon: '🔔', move: 2, text: '🔔 Sino da sorte! Avance 2 casas' },
+  4: { icon: mdiGift, color: '#22a55a', move: 2, text: 'Presente! Avance 2 casas' },
+  7: { icon: mdiSnowflake, color: '#3b82f6', move: -2, text: 'Escorregou no gelo! Volte 2 casas' },
+  10: { icon: mdiPineTree, color: '#a855f7', again: true, text: 'Magia de Natal! Jogue de novo' },
+  13: { icon: mdiWeatherSnowyHeavy, color: '#ef4444', move: -3, text: 'Tempestade! Volte 3 casas' },
+  16: { icon: mdiBell, color: '#f59e0b', move: 2, text: 'Sino da sorte! Avance 2 casas' },
 }
-const PIPS = {
-  1: [5],
-  2: [1, 9],
-  3: [1, 5, 9],
-  4: [1, 3, 7, 9],
-  5: [1, 3, 5, 7, 9],
-  6: [1, 3, 4, 6, 7, 9],
-}
+const DICE = { 1: mdiDice1, 2: mdiDice2, 3: mdiDice3, 4: mdiDice4, 5: mdiDice5, 6: mdiDice6 }
+const DEFAULT_AVATAR_ICONS = [mdiSnowman, mdiPineTree, mdiGift, mdiStar, mdiPartyPopper, mdiEmoticonHappy, mdiBell, mdiAccountGroup, mdiAccount]
+const CIRC = 2 * Math.PI * 44
 
 const turnSeconds = computed(() => Math.min(120, Math.max(15, Math.round(Number(props.config?.mimica?.turn_seconds) || 60))))
 const wordPool = computed(() => {
@@ -353,22 +417,49 @@ const wordPool = computed(() => {
   return own.length ? own : DEFAULT_WORDS
 })
 
-// trilha em serpentina: 1–5 embaixo (esq→dir), 6–10 (dir→esq)… e o 20 fica no topo
-const boardCells = computed(() => {
-  const rows = []
-  for (let r = 0; r < 4; r++) {
-    const nums = [1, 2, 3, 4, 5].map((c) => r * 5 + c)
-    rows.push(r % 2 === 0 ? nums : [...nums].reverse())
-  }
-  return rows.reverse().flat()
+// trilha em serpentina: 1–5 embaixo (esq→dir), 6–10 (dir→esq)… e o 20 fica no topo. Coordenadas no viewBox 100×108
+const COL_X = [12, 31, 50, 69, 88]
+const ROW_Y = [20, 42, 64, 86] // de cima (casas 16–20) pra baixo (1–5)
+const START = { x: 12, y: 100 }
+const nodes = Array.from({ length: GOAL }, (_, i) => {
+  const n = i + 1
+  const row = Math.floor(i / 5)
+  const c = row % 2 === 0 ? i % 5 : 4 - (i % 5)
+  return { n, x: COL_X[c], y: ROW_Y[3 - row] }
 })
+const posXY = (pos) => (pos <= 0 ? START : nodes[pos - 1])
+const trackPoints = computed(() => [START, ...nodes].map((p) => `${p.x},${p.y}`).join(' '))
+const boardSurfaceClass = computed(() => (isDarkTheme.value ? 'border-white/15 bg-white/10' : 'border-white bg-gradient-to-br from-sky-50 via-white to-rose-50'))
+const pawnSize = 40
+function pawnStyle(team, i) {
+  const { x, y } = posXY(team.pos)
+  const same = teams.value.map((t, idx) => ({ t, idx })).filter((o) => o.t.pos === team.pos)
+  const k = same.findIndex((o) => o.idx === i)
+  const off = (k - (same.length - 1) / 2) * 5
+  return { left: `${x + off}%`, top: `${((y - 3) / 108) * 100}%`, zIndex: i === current.value ? 5 : 3 }
+}
+function nodeFill(n) {
+  if (n === GOAL) return '#f4b400'
+  if (SPECIALS[n]) return SPECIALS[n].color
+  return isDarkTheme.value ? 'rgba(255,255,255,0.18)' : n % 2 ? '#e2e8f0' : '#f1f5f9'
+}
+function nodeIcon(n) {
+  return n === GOAL ? mdiTrophy : SPECIALS[n]?.icon || ''
+}
 
-const phase = ref('start') // start | setup | reveal | acting | roundEnd | rolling | moved | win
+const phase = ref('start') // start | setup | reveal | acting | roundEnd | rolling | moved | win (as três do meio = tela do tabuleiro)
 const teamCount = ref(2)
-const teamDrafts = ref(DEFAULT_TEAM_NAMES.map((name) => ({ name })))
+const teamDrafts = ref(DEFAULT_TEAM_NAMES.map((name, i) => ({ name, members: '', avatar: i })))
+
+// bonecos que a equipe pode escolher: os enviados pelo organizador e, depois, ícones padrão
+const avatarOptions = computed(() => [
+  ...(props.config?.mimica?.avatars || []).filter(Boolean).map((url) => ({ url })),
+  ...DEFAULT_AVATAR_ICONS.map((path) => ({ path })),
+])
 const teams = ref([])
 const current = ref(0)
-const currentTeam = computed(() => teams.value[current.value] || { name: '', color: accentColor.value })
+const currentTeam = computed(() => teams.value[current.value] || { name: '', members: '', avatar: 0, color: accentColor.value })
+const ringColor = computed(() => (timeLeft.value <= 10 ? '#ef4444' : accentColor.value))
 
 const word = ref('')
 const holding = ref(false)
@@ -401,13 +492,6 @@ function drawWord() {
   return deck.pop()
 }
 
-function cellStyle(cell) {
-  const special = SPECIALS[cell]
-  if (cell === GOAL) return { borderColor: '#f4b400', boxShadow: '0 0 0 2px #f4b40066' }
-  if (special) return { borderColor: special.move < 0 ? '#ef444488' : '#22c55e88' }
-  return { borderColor: 'transparent' }
-}
-
 function clearAll() {
   clearInterval(timerId)
   timerId = null
@@ -418,6 +502,8 @@ function startMatch() {
   clearAll()
   teams.value = teamDrafts.value.slice(0, teamCount.value).map((t, i) => ({
     name: t.name.trim() || DEFAULT_TEAM_NAMES[i],
+    members: t.members.trim(),
+    avatar: Math.min(t.avatar, avatarOptions.value.length - 1),
     color: TEAM_COLORS[i],
     pos: 0,
   }))
@@ -455,14 +541,17 @@ function startActing() {
   timeLeft.value = turnSeconds.value
   phase.value = 'acting'
   const t0 = performance.now()
-  let lastTick = Math.ceil(timeLeft.value)
+  let ticks = 0
   timerId = setInterval(() => {
-    timeLeft.value = Math.max(0, turnSeconds.value - (performance.now() - t0) / 1000)
-    const sec = Math.ceil(timeLeft.value)
-    if (sec !== lastTick && sec <= 5 && sec > 0) beep(660, 0.08)
-    lastTick = sec
+    const elapsed = (performance.now() - t0) / 1000
+    timeLeft.value = Math.max(0, turnSeconds.value - elapsed)
+    // tic-tac, tic-tac: um estalo a cada meio segundo, alternando o tom
+    while (ticks <= Math.floor(elapsed * 2)) {
+      beep(ticks % 2 ? 760 : 1180, 0.035, { type: 'square', volume: 0.22 })
+      ticks += 1
+    }
     if (timeLeft.value <= 0) endRound(false, true)
-  }, 100)
+  }, 80)
 }
 
 function endRound(ok, byTime = false) {
@@ -538,6 +627,36 @@ onUnmounted(clearAll)
 </script>
 
 <style scoped>
+.mm-pawn {
+  width: 0;
+  height: 0;
+  transition: left 0.28s ease, top 0.28s ease;
+}
+.mm-pawn > * {
+  transform: translate(-50%, -50%);
+}
+.mm-pawn-active > * {
+  animation: mm-hop 0.9s ease-in-out infinite;
+}
+.mm-pulse {
+  opacity: 0.12;
+  animation: mm-pulse 1s ease-out infinite;
+}
+.mm-urgent .mm-pulse {
+  animation-duration: 0.5s;
+  opacity: 0.2;
+}
+.mm-bounce {
+  animation: mm-hop 1.2s ease-in-out infinite;
+}
+@keyframes mm-hop {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+@keyframes mm-pulse {
+  0% { transform: scale(0.82); opacity: 0.22; }
+  100% { transform: scale(1.08); opacity: 0; }
+}
 .mm-roll {
   animation: mm-shake 0.18s linear infinite;
 }

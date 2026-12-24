@@ -18,6 +18,38 @@
     </div>
 
     <div class="field">
+      <label>Bonecos das equipes (opcional)</label>
+      <p class="mb-2 text-xs text-ink-muted">
+        Envie imagens (PNG com fundo transparente fica melhor). Cada equipe escolhe um boneco na hora de montar os
+        times e ele anda pelo tabuleiro. Sem imagens, usamos ícones padrão.
+      </p>
+      <div v-if="avatars.length" class="mb-3 flex flex-wrap gap-3">
+        <div v-for="(url, i) in avatars" :key="url + i" class="relative">
+          <span class="block h-16 w-16 overflow-hidden rounded-full border border-ink/10 bg-ink/5">
+            <img :src="url" alt="" class="h-full w-full object-cover" />
+          </span>
+          <button
+            type="button"
+            class="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-danger text-white shadow"
+            title="Remover boneco"
+            @click="removeAvatar(i)"
+          >
+            <X :size="13" />
+          </button>
+        </div>
+      </div>
+      <ImageUploadField
+        :key="uploadKey"
+        model-value=""
+        :label="avatars.length >= 12 ? 'Limite de 12 bonecos' : 'Adicionar boneco'"
+        :event-id="eventId"
+        game-slug="mimica"
+        folder="bonecos"
+        @update:model-value="addAvatar"
+      />
+    </div>
+
+    <div class="field">
       <label for="mimica_words">Palavras (uma por linha)</label>
       <textarea
         id="mimica_words"
@@ -39,7 +71,9 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { X } from '@lucide/vue'
+import ImageUploadField from '@/components/ImageUploadField.vue'
 import { NATAL_WORDS, DEFAULT_WORDS } from './words'
 
 const props = defineProps({
@@ -49,7 +83,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue'])
 
-const value = computed(() => ({ turn_seconds: 60, words: [], ...(props.modelValue || {}) }))
+const value = computed(() => ({ turn_seconds: 60, words: [], avatars: [], ...(props.modelValue || {}) }))
 const update = (patch) => emit('update:modelValue', { ...value.value, ...patch })
 
 const turnSeconds = computed({
@@ -60,6 +94,16 @@ const wordsText = computed({
   get: () => (value.value.words || []).join('\n'),
   set: (text) => update({ words: text.split('\n').map((w) => w.trim()).filter(Boolean) }),
 })
+const avatars = computed(() => value.value.avatars || [])
+const uploadKey = ref(0) // remonta o campo de upload depois de cada boneco, pra poder enviar outro
+function addAvatar(url) {
+  if (!url || avatars.value.length >= 12) return
+  update({ avatars: [...avatars.value, url] })
+  uploadKey.value += 1
+}
+function removeAvatar(i) {
+  update({ avatars: avatars.value.filter((_, idx) => idx !== i) })
+}
 const count = computed(() => (value.value.words || []).length)
 
 function fill(list) {

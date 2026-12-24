@@ -727,6 +727,12 @@ function pickGame(game) {
   gameBusy.value = false
   playerName.value = ''
   resetLeadForm()
+  // jogos de equipe (Mímica) montam os times dentro do próprio jogo: não pedem o nome antes
+  if (getGameDefinition(game.game.slug)?.skipsPlayerName) {
+    playerName.value = 'Equipes'
+    beginPlay()
+    return
+  }
   stage.value = 'name'
   registerActivity()
 }
@@ -783,6 +789,7 @@ function handleBackToStart() {
   finishResult.value = null
   playerName.value = ''
   resetLeadForm()
+  if (gameDef.value?.skipsPlayerName) return backToWelcome()
   stage.value = 'name'
   registerActivity()
 }
