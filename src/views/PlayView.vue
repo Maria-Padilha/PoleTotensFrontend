@@ -74,8 +74,10 @@
           :top-inset="0"
           v-bind="gameDef.wantsPublicToken ? { publicToken: route.params.token } : {}"
           @finished="handleFinished"
+          @busy="gameBusy = $event"
         />
         <button
+          v-if="!(gameDef?.fullscreen && gameBusy)"
           type="button"
           class="fixed right-4 top-4 z-50 rounded-full bg-black/40 px-4 py-2 text-xs font-bold text-white
             backdrop-blur transition-colors hover:bg-black/60"
@@ -106,6 +108,7 @@ const leadForm = reactive({ email: '', phone: '', instagram: '' })
 const leadError = ref('')
 const stage = ref('name')
 const roundKey = ref(0)
+const gameBusy = ref(false)
 
 const gameDef = computed(() => (instance.value ? getGameDefinition(instance.value.game.slug) : null))
 const captureLeads = computed(() => Boolean(instance.value?.config?.capture_leads))
@@ -153,12 +156,15 @@ function switchPlayer() {
   leadForm.phone = ''
   leadForm.instagram = ''
   stage.value = 'name'
+  gameBusy.value = false
   roundKey.value += 1
 }
 
 async function handleFinished(payload) {
   try {
-    const metadata = payload?.timing
+    const metadata = payload?.ceia
+      ? { wave: payload.ceia.wave, kills: payload.ceia.kills, won: payload.ceia.won }
+      : payload?.timing
       ? { target: payload.timing.target, stopped: payload.timing.stopped, diff: payload.timing.diff }
       : payload?.run
         ? { cleared: payload.run.cleared, precision: payload.run.precision, misses: payload.run.misses }

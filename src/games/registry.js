@@ -20,6 +20,8 @@ import MimicaPlayer from './mimica/MimicaPlayer.vue'
 import MimicaEditor from './mimica/MimicaEditor.vue'
 import ImpostorPlayer from './impostor/ImpostorPlayer.vue'
 import ImpostorEditor from './impostor/ImpostorEditor.vue'
+import CeiaPlayer from './ceia/CeiaPlayer.vue'
+import CeiaEditor from './ceia/CeiaEditor.vue'
 import RoletaPlayer from './roleta-de-brindes/RoletaPlayer.vue'
 import RoletaPrizesEditor from './roleta-de-brindes/RoletaPrizesEditor.vue'
 
@@ -111,6 +113,19 @@ export const gameRegistry = {
     // jogo em grupo: não entra no ranking nem pede o nome de quem joga
     ownsRanking: true,
     skipsPlayerName: true,
+  },
+  'ceia-sob-ataque': {
+    player: CeiaPlayer,
+    editor: CeiaEditor,
+    editorField: 'ceia',
+    defaultConfig: () => ({ ceia: { wave_seconds: 30 } }),
+    // placar próprio até o canto da tela: o link avulso esconde os botões dele durante a partida
+    fullscreen: true,
+    // o ranking (por onda alcançada) é buscado pelo próprio jogo
+    wantsPublicToken: true,
+    // a tela final avisa quando a partida ficou abaixo do recorde da pessoa
+    wantsKeptBest: true,
+    ownsRanking: true,
   },
   'roleta-de-brindes': {
     player: RoletaPlayer,

@@ -798,7 +798,9 @@ async function handleFinished(payload) {
   let response = null
   keptBest.value = false
   try {
-    const metadata = payload?.label
+    const metadata = payload?.ceia
+      ? { wave: payload.ceia.wave, kills: payload.ceia.kills, won: payload.ceia.won }
+      : payload?.label
       ? { prize: payload.label, outcome_type: payload.outcomeType }
       : payload?.timing
         ? { target: payload.timing.target, stopped: payload.timing.stopped, diff: payload.timing.diff }
@@ -1089,18 +1091,19 @@ function buildAttractSlides(data) {
   }
 
   for (const game of data.rankings_by_game || []) {
-    const rows = rowsOf(game.ranking || [], game.kind === 'timing' || game.kind === 'target')
+    const rows = rowsOf(game.ranking || [], ['timing', 'target', 'ceia'].includes(game.kind))
     if (!rows.length) continue
     const timing = game.kind === 'timing'
     const target = game.kind === 'target'
+    const ceia = game.kind === 'ceia'
     slides.push({
       kind: 'game',
       eyebrow: 'Ranking por jogo',
       title: String(game.game_name || '').replace(/\*\*/g, ''),
-      subtitle: timing ? 'Quem chegou mais perto do tempo sorteado' : target ? 'Quem passou mais níveis' : '',
+      subtitle: timing ? 'Quem chegou mais perto do tempo sorteado' : target ? 'Quem passou mais níveis' : ceia ? 'Onda alcançada e inimigos derrotados' : '',
       showSong: rows.some((r) => r.song),
-      detailLabel: timing ? 'Alvo → parou' : target ? 'Precisão' : 'Música',
-      scoreLabel: timing ? 'Diferença' : target ? 'Níveis' : 'Pontos',
+      detailLabel: timing ? 'Alvo → parou' : target ? 'Precisão' : ceia ? 'Abates' : 'Música',
+      scoreLabel: timing ? 'Diferença' : target ? 'Níveis' : ceia ? 'Onda' : 'Pontos',
       rows,
     })
   }
