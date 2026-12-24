@@ -11,7 +11,7 @@
         v-if="config.logo_url"
         :src="config.logo_url"
         alt="Logo"
-        class="mb-8 max-h-40 max-w-[70%] object-contain sm:mb-12 sm:max-h-72"
+        class="mb-6 max-h-28 max-w-[55%] object-contain sm:mb-10 sm:max-h-48"
       />
       <div
         v-if="!config.logo_url && startIconComponent"
