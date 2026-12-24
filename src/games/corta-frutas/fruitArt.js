@@ -107,6 +107,121 @@ export const FRUIT_TYPES = [
 ]
 
 // gerador previsível: a mesma fruta tem sempre as mesmas pintinhas, frame após frame
+// ---- temática de Natal: presentes no lugar das frutas ----
+export const GIFT_TYPES = [
+  { key: 'presente-vermelho', gift: true, scale: 1.05, box: '#e63946', boxDark: '#8f1220', ribbon: '#ffd23f', juice: '#ffd23f' },
+  { key: 'presente-verde', gift: true, scale: 1, box: '#2fa866', boxDark: '#14653a', ribbon: '#e63946', juice: '#ff6b6b' },
+  { key: 'presente-azul', gift: true, scale: 1, box: '#3a7bd5', boxDark: '#1b4283', ribbon: '#f5f5f5', juice: '#bfe0ff' },
+  { key: 'presente-roxo', gift: true, scale: 0.95, box: '#9b51e0', boxDark: '#5a2590', ribbon: '#ffd23f', juice: '#e2c4ff' },
+  { key: 'presente-dourado', gift: true, scale: 1.1, box: '#f4b400', boxDark: '#a87400', ribbon: '#e63946', juice: '#fff0a6' },
+]
+
+function giftBox(ctx, r) {
+  const s = r * 0.86
+  ctx.beginPath()
+  ctx.roundRect(-s, -s, s * 2, s * 2, r * 0.18)
+  return s
+}
+
+// presente inteiro: { type, x, y, r, rot }
+function drawGift(ctx, o) {
+  const t = o.type
+  const r = o.r
+  ctx.save()
+  ctx.translate(o.x, o.y)
+  ctx.rotate(o.rot)
+
+  ctx.save()
+  ctx.shadowColor = 'rgba(0,0,0,0.35)'
+  ctx.shadowBlur = r * 0.45
+  ctx.shadowOffsetY = r * 0.18
+  const s = giftBox(ctx, r)
+  const g = ctx.createLinearGradient(-s, -s, s, s)
+  g.addColorStop(0, t.box)
+  g.addColorStop(1, t.boxDark)
+  ctx.fillStyle = g
+  ctx.fill()
+  ctx.restore()
+
+  // fitas em cruz
+  ctx.save()
+  giftBox(ctx, r)
+  ctx.clip()
+  const w = r * 0.4
+  ctx.fillStyle = t.ribbon
+  ctx.fillRect(-w / 2, -s, w, s * 2)
+  ctx.fillRect(-s, -w / 2, s * 2, w)
+  ctx.fillStyle = 'rgba(0,0,0,0.14)'
+  ctx.fillRect(w / 2 - r * 0.07, -s, r * 0.07, s * 2)
+  ctx.fillRect(-s, w / 2 - r * 0.07, s * 2, r * 0.07)
+  // luz no canto de cima
+  const hl = ctx.createLinearGradient(-s, -s, 0, 0)
+  hl.addColorStop(0, 'rgba(255,255,255,0.4)')
+  hl.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = hl
+  ctx.fillRect(-s, -s, s * 2, s * 2)
+  ctx.restore()
+
+  // laço
+  ctx.fillStyle = t.ribbon
+  ctx.strokeStyle = 'rgba(0,0,0,0.3)'
+  ctx.lineWidth = Math.max(1.5, r * 0.04)
+  for (const side of [-1, 1]) {
+    ctx.save()
+    ctx.translate(side * r * 0.26, -r * 0.1)
+    ctx.rotate(side * -0.5)
+    ctx.beginPath()
+    ctx.ellipse(0, 0, r * 0.3, r * 0.17, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+    ctx.restore()
+  }
+  ctx.beginPath()
+  ctx.arc(0, -r * 0.08, r * 0.13, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.stroke()
+
+  giftBox(ctx, r)
+  ctx.lineWidth = Math.max(1.5, r * 0.035)
+  ctx.strokeStyle = 'rgba(0,0,0,0.25)'
+  ctx.stroke()
+  ctx.restore()
+}
+
+// metade cortada do presente: { type, x, y, r, rot, side }
+function drawGiftHalf(ctx, h) {
+  const t = h.type
+  const r = h.r
+  ctx.save()
+  ctx.translate(h.x, h.y)
+  ctx.rotate(h.rot)
+  ctx.beginPath()
+  ctx.rect(-r * 1.6, h.side > 0 ? 0 : -r * 1.6, r * 3.2, r * 1.6)
+  ctx.clip()
+
+  ctx.save()
+  ctx.shadowColor = 'rgba(0,0,0,0.3)'
+  ctx.shadowBlur = r * 0.35
+  const s = giftBox(ctx, r)
+  ctx.fillStyle = t.boxDark
+  ctx.fill()
+  ctx.restore()
+
+  // lado do corte: papel por dentro, fita no meio e uns confetes
+  const y0 = h.side > 0 ? 0 : -r * 0.2
+  ctx.fillStyle = t.box
+  ctx.fillRect(-s, y0, s * 2, r * 0.2)
+  ctx.fillStyle = t.ribbon
+  ctx.fillRect(-r * 0.2, y0, r * 0.4, r * 0.2)
+  ctx.fillStyle = t.ribbon
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath()
+    ctx.arc(-s * 0.7 + i * s * 0.28, y0 + (h.side > 0 ? 1 : -1) * r * 0.3 + (i % 2) * r * 0.1 * (h.side > 0 ? 1 : -1), r * 0.05, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
 function seeded(seed) {
   let a = Math.floor(seed * 1e6) | 0
   return () => {
@@ -258,6 +373,7 @@ function drawStem(ctx, t, r) {
 
 // fruta inteira: { type, x, y, r, rot, seed }
 export function drawFruit(ctx, o) {
+  if (o.type.gift) return drawGift(ctx, o)
   const t = o.type
   const r = o.r
   ctx.save()
@@ -463,6 +579,7 @@ function drawCrossSection(ctx, t, r, side, seed) {
 
 // metade cortada: { type, x, y, r, rot, side (-1|1), seed }
 export function drawFruitHalf(ctx, h) {
+  if (h.type.gift) return drawGiftHalf(ctx, h)
   const t = h.type
   const r = h.r
   ctx.save()

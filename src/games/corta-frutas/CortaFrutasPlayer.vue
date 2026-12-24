@@ -212,7 +212,7 @@ import HighlightedText from '@/components/HighlightedText.vue'
 import GameHud from '@/components/GameHud.vue'
 import { useGameTheme } from '@/composables/useGameTheme'
 import { useBeeps } from '../useBeeps'
-import { FRUIT_TYPES, drawFruit, drawFruitHalf, drawBomb, fuseTip } from './fruitArt'
+import { FRUIT_TYPES, GIFT_TYPES, drawFruit, drawFruitHalf, drawBomb, fuseTip } from './fruitArt'
 
 const props = defineProps({
   title: { type: String, default: 'Corta Frutas' },
@@ -538,7 +538,9 @@ function spawnWave() {
 }
 
 function launch(bomb) {
-  const type = bomb ? null : FRUIT_TYPES[Math.floor(Math.random() * FRUIT_TYPES.length)]
+  // temática de Natal: presentes no lugar das frutas
+  const pool = props.config?.festive_theme === 'natal' ? GIFT_TYPES : FRUIT_TYPES
+  const type = bomb ? null : pool[Math.floor(Math.random() * pool.length)]
   const r = baseRadius() * (bomb ? 0.92 : type.scale)
   const x = W * rand(0.14, 0.86)
   const startY = H + r
