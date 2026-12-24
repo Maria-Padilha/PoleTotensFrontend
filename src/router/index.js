@@ -72,6 +72,11 @@ const routes = [
     component: () => import('@/views/TotemView.vue'),
   },
   {
+    path: '/mimica/:code',
+    name: 'mimica-palavra',
+    component: () => import('@/views/MimicaWordView.vue'),
+  },
+  {
     path: '/recap/:token',
     name: 'recap',
     component: () => import('@/views/RecapView.vue'),

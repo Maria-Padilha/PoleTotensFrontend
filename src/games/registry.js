@@ -16,6 +16,8 @@ import PareNoAlvoPlayer from './pare-no-alvo/ParePlayer.vue'
 import PareNoAlvoEditor from './pare-no-alvo/PareEditor.vue'
 import CortaFrutasPlayer from './corta-frutas/CortaFrutasPlayer.vue'
 import CortaFrutasEditor from './corta-frutas/CortaFrutasEditor.vue'
+import MimicaPlayer from './mimica/MimicaPlayer.vue'
+import MimicaEditor from './mimica/MimicaEditor.vue'
 import RoletaPlayer from './roleta-de-brindes/RoletaPlayer.vue'
 import RoletaPrizesEditor from './roleta-de-brindes/RoletaPrizesEditor.vue'
 
@@ -85,6 +87,16 @@ export const gameRegistry = {
     editor: CortaFrutasEditor,
     editorField: 'fruit',
     defaultConfig: () => ({ fruit: { duration: 60, bombs: 'penalty', speed: 1 } }),
+  },
+  mimica: {
+    player: MimicaPlayer,
+    editor: MimicaEditor,
+    editorField: 'mimica',
+    defaultConfig: () => ({ mimica: { turn_seconds: 60, words: [] } }),
+    // o QR da palavra secreta é gerado pelo backend (precisa do token)
+    wantsPublicToken: true,
+    // jogo de equipes: não entra no ranking nem pede "Ver ranking"
+    ownsRanking: true,
   },
   'roleta-de-brindes': {
     player: RoletaPlayer,
