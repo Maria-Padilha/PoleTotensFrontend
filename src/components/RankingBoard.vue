@@ -6,9 +6,9 @@
       <!-- cabeçalho -->
       <div class="text-center">
         <p class="text-xl font-bold uppercase sm:text-2xl" :style="eyebrowStyle">{{ slide.eyebrow }}</p>
-        <h2 :key="slide.title" class="rb-fade mt-3 font-bold leading-tight" :class="transparent ? 'font-elegant' : ''" :style="titleStyle">{{ slide.title }}</h2>
+        <h2 :key="slide.title" class="rb-fade font-bold" :class="[transparent ? 'font-elegant' : '', usePodium ? 'mt-1 leading-none' : 'mt-3 leading-tight']" :style="titleStyle">{{ slide.title }}</h2>
         <p v-if="slide.subtitle" class="mt-2 text-xl sm:text-2xl" :style="textStyle">{{ slide.subtitle }}</p>
-        <div class="mt-6 flex items-center justify-center gap-4" aria-hidden="true">
+        <div class="flex items-center justify-center gap-4" :class="usePodium ? 'mt-3' : 'mt-6'" aria-hidden="true">
           <span class="h-px w-24" :style="{ background: `linear-gradient(to right, transparent, ${accent})` }" />
           <span class="h-3 w-3 rotate-45" :style="{ backgroundColor: accent, boxShadow: `0 0 16px ${accent}` }" />
           <span class="h-px w-24" :style="{ background: `linear-gradient(to left, transparent, ${accent})` }" />
@@ -30,7 +30,7 @@
       </div>
 
       <!-- pódio: o top 3 sobe em barras e o nome só aparece depois (suspense) -->
-      <div v-if="podium.length" :key="`podium-${slide.title}-${cycle}`" class="pd mt-6 flex shrink-0 items-end justify-center gap-3 sm:mt-8 sm:gap-5">
+      <div v-if="podium.length" :key="`podium-${slide.title}-${cycle}`" class="pd mt-4 flex shrink-0 items-end justify-center gap-3 sm:mt-6 sm:gap-5">
         <div
           v-for="col in podium"
           :key="col.row.name + col.index"
@@ -83,7 +83,7 @@
       <!-- tabela: o restante dos jogadores -->
       <div
         v-if="listRows.length"
-        class="@container mt-8 flex min-h-0 flex-col overflow-hidden rounded-[2rem] border-2"
+        class="@container mt-6 flex min-h-[10rem] flex-col overflow-hidden rounded-[2rem] border-2"
         :style="panelStyle"
       >
         <div class="rb-head grid items-center gap-4 px-6 py-4 text-base font-bold uppercase sm:px-10 sm:text-lg" :class="gridCols" :style="headStyle">
@@ -213,7 +213,9 @@ const titleScale = computed(() => (props.transparent ? 1 : Math.min(2.5, Math.ma
 const titleStyle = computed(() => ({
   ...(props.transparent ? {} : { fontFamily: fontStack(ap.value.title_font), fontWeight: ap.value.title_weight, letterSpacing: `${ap.value.title_spacing}em` }),
   color: titleColor.value,
-  fontSize: `clamp(calc(3rem * ${titleScale.value}), calc(8vw * ${titleScale.value}), calc(5.5rem * ${titleScale.value}))`,
+  fontSize: usePodium.value
+    ? `clamp(calc(2.5rem * ${titleScale.value}), calc(6vw * ${titleScale.value}), calc(4.25rem * ${titleScale.value}))`
+    : `clamp(calc(3rem * ${titleScale.value}), calc(8vw * ${titleScale.value}), calc(5.5rem * ${titleScale.value}))`,
   textShadow: onLight.value ? '0 0 24px rgba(255, 255, 255, 0.7)' : '0 2px 24px rgba(0, 0, 0, 0.4)',
 }))
 
@@ -534,22 +536,24 @@ onBeforeUnmount(stopAutoScroll)
 /* ---- pódio ---- */
 .pd {
   /* altura fixa: a lista abaixo não pula enquanto as barras sobem */
-  height: 21rem;
+  /* --u encolhe o pódio inteiro em telas baixas pra sobrar espaço pra tabela embaixo */
+  --u: clamp(0.5rem, 1.25vh, 1rem);
+  height: calc(21 * var(--u));
 }
 .pd-col {
   position: relative;
   max-width: 17rem;
 }
-.pd-p1 { --h: 13rem; }
-.pd-p2 { --h: 9.5rem; }
-.pd-p3 { --h: 6.5rem; }
+.pd-p1 { --h: calc(13 * var(--u)); }
+.pd-p2 { --h: calc(9.5 * var(--u)); }
+.pd-p3 { --h: calc(6.5 * var(--u)); }
 @media (min-width: 640px) {
   .pd {
-    height: 31rem;
+    height: calc(31 * var(--u));
   }
-  .pd-p1 { --h: 20rem; }
-  .pd-p2 { --h: 14.5rem; }
-  .pd-p3 { --h: 10rem; }
+  .pd-p1 { --h: calc(20 * var(--u)); }
+  .pd-p2 { --h: calc(14.5 * var(--u)); }
+  .pd-p3 { --h: calc(10 * var(--u)); }
 }
 .pd-bar {
   height: var(--h);

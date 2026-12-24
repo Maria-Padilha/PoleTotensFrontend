@@ -227,6 +227,7 @@ import { Crosshair, Heart, Trophy, RotateCcw, Home, MousePointerClick } from '@l
 import HighlightedText from '@/components/HighlightedText.vue'
 import GameHud from '@/components/GameHud.vue'
 import RankingBoard from '@/components/RankingBoard.vue'
+import { rankName } from '@/utils/rankLabel'
 import api from '@/services/api'
 import { useGameTheme } from '@/composables/useGameTheme'
 import { useBeeps } from '../useBeeps'
@@ -305,7 +306,7 @@ const rankingSlide = computed(() => {
     return {
       id: row.id,
       position,
-      name: row.plays > 1 ? `${row.name} (${row.plays}x)` : row.name,
+      name: rankName(row),
       score: row.cleared,
       scoreText: `${row.cleared} ${row.cleared === 1 ? 'nível' : 'níveis'}`,
       song: `precisão ${row.precision}% · ${row.score} pts`,

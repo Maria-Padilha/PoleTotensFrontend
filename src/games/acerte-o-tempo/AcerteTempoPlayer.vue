@@ -251,6 +251,7 @@ import { Timer, Target, EyeOff, Play, Square, Trophy, RotateCcw, Home, MousePoin
 import HighlightedText from '@/components/HighlightedText.vue'
 import GameHud from '@/components/GameHud.vue'
 import RankingBoard from '@/components/RankingBoard.vue'
+import { rankName } from '@/utils/rankLabel'
 import api from '@/services/api'
 import { useGameTheme } from '@/composables/useGameTheme'
 import { useGameSounds } from '@/composables/useGameSounds'
@@ -382,7 +383,7 @@ const rankingSlide = computed(() => {
     return {
       id: row.id,
       position,
-      name: row.plays > 1 ? `${row.name} (${row.plays}x)` : row.name,
+      name: rankName(row),
       score: row.diff,
       scoreText: `± ${fmt(row.diff)} s`,
       song: `${fmt(row.target)} → ${fmt(row.stopped)} s`,

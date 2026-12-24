@@ -433,6 +433,7 @@ import api from '@/services/api'
 import { uploadKaraokeRecording } from '@/services/karaoke'
 import EventWelcome from '@/components/EventWelcome.vue'
 import RankingBoard from '@/components/RankingBoard.vue'
+import { rankName } from '@/utils/rankLabel'
 import OnScreenKeyboard from '@/components/OnScreenKeyboard.vue'
 import LeadFields from '@/components/LeadFields.vue'
 import { getGameDefinition } from '@/games/registry'
@@ -1051,7 +1052,7 @@ function rowsOf(list, showPlays = false) {
   let position = 0
   return list.map((entry, i) => {
     if (i === 0 || entry.score !== list[i - 1].score) position = i + 1
-    const name = showPlays && entry.plays > 1 ? `${entry.name} (${entry.plays}x)` : entry.name
+    const name = showPlays ? rankName(entry) : entry.name
     return { position, name, score: entry.score, song: entry.song || '', scoreText: entry.display || '' }
   })
 }
@@ -1127,7 +1128,8 @@ async function enterAttract() {
   if (!selectedEvent.value) return
   try {
     const { data } = await api.get(`/totem/${route.params.token}/events/${selectedEvent.value.event_id}/attract`)
-    const slides = buildAttractSlides(data)
+    // inativo: só o ranking geral (os rankings por jogo ficam pro botão "Ranking por jogo")
+    const slides = buildAttractSlides(data).filter((s) => s.kind === 'overall')
     if (!slides.length) return
     startAttractCycle(slides)
   } catch (err) {
