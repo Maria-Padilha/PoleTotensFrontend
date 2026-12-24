@@ -1,4 +1,4 @@
-import { HelpCircle, ThumbsUp, Type, Search, Gift, Layers, Mic, Timer, Crosshair, Cherry, Gamepad2, Drama } from '@lucide/vue'
+import { HelpCircle, ThumbsUp, Type, Search, Gift, Layers, Mic, Timer, Crosshair, Cherry, Gamepad2, Drama, VenetianMask } from '@lucide/vue'
 
 // Ícone de cada tipo de jogo (usado nos cartões da tela inicial do totem).
 const ICONS = {
@@ -13,6 +13,7 @@ const ICONS = {
   'pare-no-alvo': Crosshair,
   'corta-frutas': Cherry,
   mimica: Drama,
+  impostor: VenetianMask,
 }
 
 export function gameIcon(slug) {

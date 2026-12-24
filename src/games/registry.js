@@ -18,6 +18,8 @@ import CortaFrutasPlayer from './corta-frutas/CortaFrutasPlayer.vue'
 import CortaFrutasEditor from './corta-frutas/CortaFrutasEditor.vue'
 import MimicaPlayer from './mimica/MimicaPlayer.vue'
 import MimicaEditor from './mimica/MimicaEditor.vue'
+import ImpostorPlayer from './impostor/ImpostorPlayer.vue'
+import ImpostorEditor from './impostor/ImpostorEditor.vue'
 import RoletaPlayer from './roleta-de-brindes/RoletaPlayer.vue'
 import RoletaPrizesEditor from './roleta-de-brindes/RoletaPrizesEditor.vue'
 
@@ -96,6 +98,17 @@ export const gameRegistry = {
     // o QR da palavra secreta é gerado pelo backend (precisa do token)
     wantsPublicToken: true,
     // jogo de equipes: não entra no ranking, não pede "Ver ranking" nem o nome de quem joga
+    ownsRanking: true,
+    skipsPlayerName: true,
+  },
+  impostor: {
+    player: ImpostorPlayer,
+    editor: ImpostorEditor,
+    editorField: 'impostor',
+    defaultConfig: () => ({ impostor: { rounds: 10, hint_seconds: 20, discuss_seconds: 120, words: [] } }),
+    // o QR com o papel secreto de cada jogador é gerado pelo backend (precisa do token)
+    wantsPublicToken: true,
+    // jogo em grupo: não entra no ranking nem pede o nome de quem joga
     ownsRanking: true,
     skipsPlayerName: true,
   },
