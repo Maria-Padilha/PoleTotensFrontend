@@ -1,11 +1,5 @@
 <template>
   <div class="game-typo relative min-h-screen overflow-hidden" :style="containerStyle">
-    <img
-      v-if="config.logo_url && !isPlaying"
-      :src="config.logo_url"
-      alt="Logo"
-      class="absolute left-6 top-6 z-10 h-14 object-contain sm:left-10 sm:top-10 sm:h-20"
-    />
 
     <!-- tela inicial -->
     <div
@@ -13,6 +7,12 @@
       class="relative z-10 flex min-h-screen flex-col items-center justify-center px-6 text-center"
       :style="phasePadding"
     >
+      <img
+        v-if="config.logo_url"
+        :src="config.logo_url"
+        alt="Logo"
+        class="mb-8 max-h-40 max-w-[70%] object-contain sm:mb-12 sm:max-h-72"
+      />
       <div
         v-if="!config.logo_url"
         class="mb-6 flex h-28 w-28 items-center justify-center rounded-full shadow-lg sm:mb-10 sm:h-48 sm:w-48"

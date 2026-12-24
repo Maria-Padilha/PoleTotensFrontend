@@ -292,7 +292,7 @@
       :title="selectedGame.title"
       :config="selectedGame.config"
       :top-inset="0"
-      v-bind="{ ...(gameDef.wantsPublicToken ? { publicToken: selectedGame.public_token } : {}), ...(gameDef.wantsKeptBest ? { keptBest } : {}) }"
+      v-bind="{ ...(gameDef.wantsPublicToken ? { publicToken: selectedGame.public_token } : {}), ...(gameDef.wantsKeptBest ? { keptBest, playerName } : {}) }"
       @finished="handleFinished"
       @busy="setGameBusy"
       @restarted="handleGameRestarted"

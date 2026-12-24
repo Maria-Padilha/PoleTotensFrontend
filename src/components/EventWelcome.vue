@@ -318,7 +318,7 @@ function playButtonStyle(i) {
 
 function iconBackground(game, i) {
   if (isColorful.value) return 'rgba(255, 255, 255, 0.24)'
-  const color = game.config?.primary_color || ap.value.accent_color
+  const color = game.config?.icon_color || game.config?.primary_color || ap.value.accent_color
   return `linear-gradient(140deg, ${color}, color-mix(in srgb, ${color} 62%, #000))`
 }
 

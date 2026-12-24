@@ -1,11 +1,5 @@
 <template>
   <div class="game-typo relative min-h-screen overflow-hidden" :style="containerStyle">
-    <img
-      v-if="config.logo_url"
-      :src="config.logo_url"
-      alt="Logo"
-      class="absolute left-6 top-6 z-10 h-14 object-contain sm:left-10 sm:top-10 sm:h-20"
-    />
 
     <!-- tela inicial -->
     <div
@@ -13,6 +7,12 @@
       class="relative z-10 flex min-h-screen flex-col items-center justify-center px-6 text-center"
       :style="phasePadding"
     >
+      <img
+        v-if="config.logo_url"
+        :src="config.logo_url"
+        alt="Logo"
+        class="mb-8 max-h-40 max-w-[70%] object-contain sm:mb-12 sm:max-h-72"
+      />
       <div
         v-if="!config.logo_url && startIconComponent"
         class="mb-10 flex h-36 w-36 items-center justify-center rounded-full shadow-lg sm:h-48 sm:w-48"
@@ -272,6 +272,7 @@ const props = defineProps({
   publicToken: { type: String, default: '' },
   // a jogada ficou abaixo do recorde da pessoa: o ranking mantém a melhor colocação
   keptBest: { type: Boolean, default: false },
+  playerName: { type: String, default: '' },
 })
 
 const emit = defineEmits(['finished', 'restarted', 'back-to-start', 'busy'])
@@ -415,7 +416,11 @@ const rankingSlide = computed(() => {
 const highlightId = computed(() => {
   if (rankingFrom.value !== 'result') return null
   const r = result.value
-  return ranking.value.find((x) => x.target === r.target && x.stopped === r.stopped && x.diff === r.diff)?.id ?? null
+  const exact = ranking.value.find((x) => x.target === r.target && x.stopped === r.stopped && x.diff === r.diff)
+  if (exact) return exact.id
+  // a jogada não foi a melhor da pessoa: destaca a linha dela (o recorde) pelo nome
+  const name = props.playerName.trim().toLowerCase()
+  return (name && ranking.value.find((x) => x.name.trim().toLowerCase() === name)?.id) || null
 })
 const rankingLoading = ref(false)
 let startedAt = 0
