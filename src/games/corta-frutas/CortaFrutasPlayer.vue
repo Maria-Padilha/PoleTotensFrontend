@@ -18,7 +18,7 @@
         class="mb-6 flex h-28 w-28 items-center justify-center rounded-full shadow-lg sm:mb-10 sm:h-48 sm:w-48"
         :class="isDarkTheme ? 'border border-white/10 bg-primary-900/70' : 'bg-white/90'"
       >
-        <component :is="startIconComponent || Cherry" :size="100" :style="{ color: accentColor }" />
+        <component :is="startIconComponent || Cherry" :size="100" :style="{ color: iconColor }" />
       </div>
 
       <h1
@@ -98,7 +98,7 @@
               class="flex items-center gap-2 rounded-full border-[1.5px] px-3.5 py-2.5 backdrop-blur sm:px-5 sm:py-3"
               :style="chipStyle"
             >
-              <Star :size="24" class="shrink-0 fill-current" :style="{ color: accentColor }" />
+              <Star :size="24" class="shrink-0 fill-current" :style="{ color: iconColor }" />
               <span
                 :key="scorePulse"
                 class="cf-score text-2xl font-extrabold tabular-nums sm:text-3xl"
@@ -138,7 +138,7 @@
           class="absolute -top-9 left-1/2 flex h-20 w-20 -translate-x-1/2 items-center justify-center rounded-full shadow-md"
           :class="cardSurfaceClass"
         >
-          <Trophy :size="36" :style="{ color: accentColor }" />
+          <Trophy :size="36" :style="{ color: iconColor }" />
         </div>
 
         <p class="text-xs font-bold uppercase tracking-[0.3em] sm:text-sm" :class="cardMutedClass">
@@ -227,6 +227,7 @@ const phasePadding = computed(() => ({ paddingTop: `${props.topInset}px` }))
 
 const {
   accentColor,
+  iconColor,
   soundEnabled,
   isDarkTheme,
   hudTextStyle,

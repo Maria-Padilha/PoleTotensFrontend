@@ -65,6 +65,8 @@ export const gameRegistry = {
     defaultConfig: () => ({ timing: { min_seconds: 0.1, max_seconds: 5, hide_clock: false, hide_after: 2 } }),
     // o ranking (por tentativa) é buscado pelo próprio jogo
     wantsPublicToken: true,
+    // a tela final avisa quando a jogada ficou abaixo do recorde da pessoa
+    wantsKeptBest: true,
     ownsRanking: true,
   },
   'pare-no-alvo': {
@@ -74,6 +76,8 @@ export const gameRegistry = {
     defaultConfig: () => ({ zone: { lives: 3, speed: 1 } }),
     // o ranking (por tentativa) é buscado pelo próprio jogo
     wantsPublicToken: true,
+    // a tela final avisa quando a jogada ficou abaixo do recorde da pessoa
+    wantsKeptBest: true,
     ownsRanking: true,
   },
   'corta-frutas': {

@@ -21,7 +21,7 @@
         class="mb-10 flex h-36 w-36 items-center justify-center rounded-full shadow-lg sm:h-48 sm:w-48"
         :class="isDarkTheme ? 'border border-white/10 bg-primary-900/70' : 'bg-white/90'"
       >
-        <component :is="startIconComponent" :size="100" :style="{ color: accentColor }" />
+        <component :is="startIconComponent" :size="100" :style="{ color: iconColor }" />
       </div>
 
       <h1 class="font-elegant text-5xl font-bold leading-[1.05] tracking-tight sm:text-9xl" :style="hudTextStyle">
@@ -200,6 +200,7 @@ const hasPrizes = computed(() => prizes.value.length >= 2)
 
 const {
   accentColor,
+  iconColor,
   soundEnabled,
   isDarkTheme,
   hudTextStyle,

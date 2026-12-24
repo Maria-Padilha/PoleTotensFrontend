@@ -281,6 +281,10 @@
     <!-- jogo de verdade: fica montado tanto jogando quanto com o ranking em
          cima — a própria tela final do jogo (com "Jogar novamente"/"Voltar
          ao início") é a mesma sempre usada, sem tela genérica substituindo -->
+    <FestiveDecor
+      v-if="(stage === 'playing' || stage === 'post-game' || stage === 'history') && gameDef"
+      :theme="selectedGame.config?.festive_theme"
+    />
     <component
       :is="gameDef.player"
       v-if="(stage === 'playing' || stage === 'post-game' || stage === 'history') && gameDef"
@@ -288,7 +292,7 @@
       :title="selectedGame.title"
       :config="selectedGame.config"
       :top-inset="0"
-      v-bind="gameDef.wantsPublicToken ? { publicToken: selectedGame.public_token } : {}"
+      v-bind="{ ...(gameDef.wantsPublicToken ? { publicToken: selectedGame.public_token } : {}), ...(gameDef.wantsKeptBest ? { keptBest } : {}) }"
       @finished="handleFinished"
       @busy="setGameBusy"
       @restarted="handleGameRestarted"
@@ -432,6 +436,7 @@ import HighlightedText from '@/components/HighlightedText.vue'
 import api from '@/services/api'
 import { uploadKaraokeRecording } from '@/services/karaoke'
 import EventWelcome from '@/components/EventWelcome.vue'
+import FestiveDecor from '@/components/FestiveDecor.vue'
 import RankingBoard from '@/components/RankingBoard.vue'
 import { rankName } from '@/utils/rankLabel'
 import OnScreenKeyboard from '@/components/OnScreenKeyboard.vue'
@@ -477,6 +482,7 @@ function resetLeadForm() {
   leadError.value = ''
 }
 const roundKey = ref(0)
+const keptBest = ref(false) // a última jogada ficou abaixo do recorde da pessoa (não entra no ranking)
 const finishResult = ref(null)
 
 const attractMode = ref(false)
@@ -783,6 +789,7 @@ function handleBackToStart() {
 
 async function handleFinished(payload) {
   let response = null
+  keptBest.value = false
   try {
     const metadata = payload?.label
       ? { prize: payload.label, outcome_type: payload.outcomeType }
@@ -804,6 +811,7 @@ async function handleFinished(payload) {
       client_uuid: crypto.randomUUID(),
     })
     response = data
+    keptBest.value = Boolean(data.kept_best)
   } catch (err) {
     response = null
   }

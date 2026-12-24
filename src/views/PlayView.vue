@@ -64,6 +64,7 @@
 
       <!-- jogo de verdade -->
       <template v-else>
+        <FestiveDecor v-if="gameDef" :theme="instance.config?.festive_theme" />
         <component
           :is="gameDef.player"
           v-if="gameDef"
@@ -90,6 +91,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import FestiveDecor from '@/components/FestiveDecor.vue'
 import HighlightedText from '@/components/HighlightedText.vue'
 import api from '@/services/api'
 import { uploadKaraokeRecording } from '@/services/karaoke'

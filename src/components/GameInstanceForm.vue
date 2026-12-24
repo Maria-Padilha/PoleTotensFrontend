@@ -73,6 +73,20 @@
           <input id="instance_color" v-model="form.config.primary_color" type="color" class="h-[42px]" />
         </div>
         <div class="field">
+          <label for="instance_icon_color">Cor dos ícones</label>
+          <div class="flex items-center gap-2">
+            <input id="instance_icon_color" v-model="form.config.icon_color" type="color" class="h-[42px] flex-1" />
+            <button v-if="form.config.icon_color" type="button" class="btn-ghost !px-3 !py-1.5 text-xs" @click="form.config.icon_color = ''">Padrão</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="instance_festive">Temática</label>
+          <select id="instance_festive" v-model="form.config.festive_theme">
+            <option value="">Sem temática</option>
+            <option v-for="opt in FESTIVE_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+          </select>
+        </div>
+        <div class="field">
           <label for="instance_timer">Cronômetro (segundos por pergunta)</label>
           <input id="instance_timer" v-model.number="form.config.timer_seconds" type="number" min="0" />
         </div>
@@ -238,6 +252,7 @@ import ImageUploadField from '@/components/ImageUploadField.vue'
 import IconPicker from '@/components/IconPicker.vue'
 import TypographyGroup from '@/components/TypographyGroup.vue'
 import { gameConfigFromAppearance } from '@/utils/appearance'
+import { FESTIVE_OPTIONS } from '@/utils/festive'
 
 const props = defineProps({
   form: { type: Object, required: true },

@@ -18,7 +18,7 @@
         class="mb-10 flex h-36 w-36 items-center justify-center rounded-full shadow-lg sm:h-48 sm:w-48"
         :class="isDarkTheme ? 'border border-white/10 bg-primary-900/70' : 'bg-white/90'"
       >
-        <component :is="startIconComponent" :size="100" :style="{ color: accentColor }" />
+        <component :is="startIconComponent" :size="100" :style="{ color: iconColor }" />
       </div>
 
       <h1 class="font-elegant text-5xl font-light leading-[1.05] tracking-tight sm:text-9xl" :style="hudTextStyle">
@@ -169,7 +169,7 @@
           class="absolute -top-9 left-1/2 flex h-20 w-20 -translate-x-1/2 items-center justify-center rounded-full shadow-md"
           :class="cardSurfaceClass"
         >
-          <Trophy :size="36" :style="{ color: accentColor }" />
+          <Trophy :size="36" :style="{ color: iconColor }" />
         </div>
 
         <p class="text-xs font-bold uppercase tracking-[0.3em] sm:text-sm" :class="cardMutedClass">Seu resultado</p>
@@ -188,6 +188,14 @@
           </div>
         </div>
       </div>
+
+      <p
+        v-if="keptBest"
+        class="mt-5 w-[85%] max-w-xl rounded-2xl px-5 py-3 text-base font-bold sm:text-2xl"
+        :style="{ backgroundColor: 'rgba(0,0,0,0.12)', color: hudTextStyle.color }"
+      >
+        Pontuação abaixo do seu recorde. Vamos manter a sua melhor colocação no ranking!
+      </p>
 
       <p class="font-elegant mt-6 sm:mt-10 w-[80%] text-2xl font-bold sm:text-5xl" :style="hudTextStyle">
         <HighlightedText :text="resultMessage" :color="accentColor" />
@@ -238,6 +246,8 @@ const props = defineProps({
   topInset: { type: Number, default: 0 },
   // sem token (preview do painel) não existe ranking
   publicToken: { type: String, default: '' },
+  // a jogada ficou abaixo do recorde da pessoa: o ranking mantém a melhor colocação
+  keptBest: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['finished', 'restarted', 'back-to-start', 'busy'])
@@ -246,6 +256,7 @@ const phasePadding = computed(() => ({ paddingTop: `${props.topInset}px` }))
 
 const {
   accentColor,
+  iconColor,
   soundEnabled,
   isDarkTheme,
   hudTextStyle,

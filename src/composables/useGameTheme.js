@@ -1,6 +1,7 @@
 import { computed, watchEffect } from 'vue'
 import { typographyVars, loadTypographyFonts } from '@/utils/appearance'
 import { ICON_MAP } from '@/components/iconMap'
+import { festiveTheme } from '@/utils/festive'
 
 // Tudo que vem da personalização genérica (tema/cor/fundo/logo/ícone/textos do
 // início/cronômetro/sons) e é igual pra qualquer jogo — extraído do
@@ -12,6 +13,9 @@ export function useGameTheme(props) {
   const typography = computed(() => props.config?.typography || {})
   watchEffect(() => loadTypographyFonts(typography.value))
   const accentColor = computed(() => props.config?.primary_color || '#10939b')
+  // cor dos ícones do jogo (ícone da tela inicial, troféu, chips); vazio = a cor de destaque
+  const iconColor = computed(() => props.config?.icon_color || accentColor.value)
+  const festive = computed(() => festiveTheme(props.config?.festive_theme))
   const timerSeconds = computed(() => props.config?.timer_seconds || null)
   const soundEnabled = computed(() => props.config?.sound_enabled !== false)
   const pointsPerQuestion = computed(() => props.config?.points_per_question || 10)
@@ -100,6 +104,7 @@ export function useGameTheme(props) {
         backgroundPosition: 'center, center',
       }
     }
+    if (festive.value) return { background: dark ? festive.value.bgDark : festive.value.bgLight }
     return {
       background: dark
         ? 'radial-gradient(circle at 20% 20%, #0f6971 0%, #05161a 60%, #05161a 100%)'
@@ -194,6 +199,7 @@ export function useGameTheme(props) {
 
   return {
     accentColor,
+    iconColor,
     timerSeconds,
     soundEnabled,
     pointsPerQuestion,

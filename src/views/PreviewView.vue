@@ -39,6 +39,7 @@
         </div>
       </div>
 
+      <FestiveDecor v-if="gameDef" :theme="preview.config.festive_theme" />
       <component
         :is="gameDef.player"
         v-if="gameDef"
@@ -83,6 +84,7 @@
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { Sparkles, Clock } from '@lucide/vue'
+import FestiveDecor from '@/components/FestiveDecor.vue'
 import HighlightedText from '@/components/HighlightedText.vue'
 import api from '@/services/api'
 import { getGameDefinition } from '@/games/registry'
