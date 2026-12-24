@@ -27,6 +27,8 @@
       <p v-else-if="!standard" class="status waiting">Controle fora do padrão: use o de PS4 por cabo, no Chrome</p>
       <p v-else class="status ready">Aperte <PadGlyph name="x" /> para começar</p>
 
+      <button v-if="canExit" type="button" class="status leave" @click="exit"><PadGlyph name="o" /> Sair do jogo</button>
+
       <ul class="controls">
         <li v-for="c in CONTROLS" :key="c.text"><PadGlyph :name="c.pad" /> {{ c.text }}</li>
       </ul>
@@ -160,9 +162,11 @@ const props = defineProps({
   publicToken: { type: String, default: '' },
   keptBest: { type: Boolean, default: false },
   playerName: { type: String, default: '' },
+  // só o totem tem pra onde voltar; no link avulso e no preview não há saída
+  canExit: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['finished', 'restarted', 'back-to-start', 'busy'])
+const emit = defineEmits(['finished', 'restarted', 'back-to-start', 'busy', 'exit'])
 
 const { soundEnabled } = useGameTheme(props)
 const sounds = createSounds(soundEnabled)
@@ -407,6 +411,11 @@ function closeRanking() {
   setPhase('menu')
 }
 
+function exit() {
+  sounds.play('select')
+  emit('exit')
+}
+
 async function openRanking() {
   if (!props.publicToken) return
   rankingFromMenu.value = phase.value === 'menu'
@@ -518,7 +527,8 @@ function tick(now) {
     if (confirm) load()
   } else if (current === 'menu') {
     navigate(pad)
-    if (confirm && focus.value === 1) openRanking()
+    if (props.canExit && !locked && pad.pressed.back) exit()
+    else if (confirm && focus.value === 1) openRanking()
     else if (confirm || (!locked && pad.pressed.pause)) begin()
   } else if (current === 'playing') {
     play(pad, dt)
@@ -682,6 +692,9 @@ onUnmounted(() => {
   background: rgba(20, 5, 10, 0.78);
   font-size: calc(var(--u) * 26);
   font-weight: 700;
+}
+.leave {
+  cursor: pointer;
 }
 .waiting {
   color: #ffd84d;

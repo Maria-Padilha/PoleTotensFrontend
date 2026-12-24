@@ -2,6 +2,7 @@
   <!-- botão do controle desenhado, pra dica na tela ser igual ao que está na mão -->
   <span class="pad" :class="kind" aria-hidden="true">
     <svg v-if="name === 'x'" viewBox="0 0 10 10"><path d="M2 2 8 8M8 2 2 8" stroke="#8cb8ff" stroke-width="1.7" /></svg>
+    <svg v-else-if="name === 'o'" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.2" fill="none" stroke="#ff8b80" stroke-width="1.6" /></svg>
     <svg v-else-if="name === 'dpad'" viewBox="0 0 12 12">
       <path d="M4 1h4v3h3v4H8v3H4V8H1V4h3z" fill="#e9edf5" stroke="#10131c" stroke-width="0.8" />
     </svg>
@@ -12,10 +13,10 @@
 <script setup>
 import { computed } from 'vue'
 
-const props = defineProps({ name: { type: String, required: true } }) // x | dpad | L | R | L2 | R2 | options
+const props = defineProps({ name: { type: String, required: true } }) // x | o | dpad | L | R | L2 | R2 | options
 
 const kind = computed(() => {
-  if (props.name === 'x') return 'round'
+  if (props.name === 'x' || props.name === 'o') return 'round'
   if (props.name === 'dpad') return 'bare'
   return ['L', 'R'].includes(props.name) ? 'stick' : 'wide'
 })

@@ -121,6 +121,8 @@ export const gameRegistry = {
     defaultConfig: () => ({ ceia: { wave_seconds: 30 } }),
     // placar próprio até o canto da tela: o link avulso esconde os botões dele durante a partida
     fullscreen: true,
+    // jogado só pelo controle: o próprio menu tem a saída pro totem
+    canExit: true,
     // o ranking (por onda alcançada) é buscado pelo próprio jogo
     wantsPublicToken: true,
     // a tela final avisa quando a partida ficou abaixo do recorde da pessoa

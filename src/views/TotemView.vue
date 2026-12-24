@@ -292,11 +292,12 @@
       :title="selectedGame.title"
       :config="selectedGame.config"
       :top-inset="0"
-      v-bind="{ ...(gameDef.wantsPublicToken ? { publicToken: selectedGame.public_token } : {}), ...(gameDef.wantsKeptBest ? { keptBest, playerName } : {}) }"
+      v-bind="{ ...(gameDef.wantsPublicToken ? { publicToken: selectedGame.public_token } : {}), ...(gameDef.wantsKeptBest ? { keptBest, playerName } : {}), ...(gameDef.canExit ? { canExit: true } : {}) }"
       @finished="handleFinished"
       @busy="setGameBusy"
       @restarted="handleGameRestarted"
       @back-to-start="handleBackToStart"
+      @exit="backToWelcome"
     />
 
     <!-- barra flutuante com as ações extra do totem: só aparece por cima da
