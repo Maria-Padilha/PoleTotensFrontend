@@ -92,7 +92,7 @@ export const gameRegistry = {
     player: MimicaPlayer,
     editor: MimicaEditor,
     editorField: 'mimica',
-    defaultConfig: () => ({ mimica: { turn_seconds: 60, words: [] } }),
+    defaultConfig: () => ({ mimica: { turn_seconds: 60, words: [], modes: ['mimica', 'som', 'desenho', 'sussurro'] } }),
     // o QR da palavra secreta é gerado pelo backend (precisa do token)
     wantsPublicToken: true,
     // jogo de equipes: não entra no ranking, não pede "Ver ranking" nem o nome de quem joga
